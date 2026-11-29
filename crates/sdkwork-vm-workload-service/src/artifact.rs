@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 use sha2::{Digest, Sha256};
+use std::{fmt, sync::Arc, time::SystemTime};
 
 use crate::{ExecutionContext, WorkloadArtifact, WorkloadArtifactFormat, WorkloadError};
 
@@ -49,6 +50,9 @@ impl ArtifactDelegationPolicy {
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArtifactReadDelegation {
+    /// Trusted upstream issuer identity. The verifier must resolve this to a
+    /// configured signing key, never to caller-selected key material.
+    pub issuer: String,
     /// Tenant bound by the upstream authorization decision.
     pub tenant_id: String,
     /// Authenticated subject bound by the upstream authorization decision.
@@ -69,6 +73,11 @@ pub struct ArtifactReadDelegation {
     pub drive_node_id: String,
     /// Immutable Drive node-version identity.
     pub drive_node_version_id: String,
+    /// Deployments package format bound by the signed authorization.
+    pub format: WorkloadArtifactFormat,
+    /// Immutable OCI registry reference, when the authorized package is an
+    /// OCI image. Its digest must equal `digest_sha256`.
+    pub runtime_reference: Option<String>,
     /// Package content digest bound by the delegation.
     pub digest_sha256: String,
     /// Optional canonical manifest digest bound by the delegation.
@@ -85,6 +94,41 @@ pub struct ArtifactReadDelegation {
     pub replay_id: String,
     /// Expected immutable package content length.
     pub content_length_bytes: u64,
+    /// Signed compact or opaque bearer representation issued by `issuer`.
+    /// This is accepted only by the verifier and is never serialized from a
+    /// workload request or shown in Debug output.
+    #[serde(skip_serializing, default)]
+    pub signed_token: String,
+}
+
+impl fmt::Debug for ArtifactReadDelegation {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ArtifactReadDelegation")
+            .field("issuer", &self.issuer)
+            .field("tenant_id", &self.tenant_id)
+            .field("subject_id", &self.subject_id)
+            .field("project_id", &self.project_id)
+            .field("app_id", &self.app_id)
+            .field("platform_target_id", &self.platform_target_id)
+            .field("deployment_id", &self.deployment_id)
+            .field("release_id", &self.release_id)
+            .field("package_id", &self.package_id)
+            .field("drive_node_id", &self.drive_node_id)
+            .field("drive_node_version_id", &self.drive_node_version_id)
+            .field("format", &self.format)
+            .field("runtime_reference", &self.runtime_reference)
+            .field("digest_sha256", &self.digest_sha256)
+            .field("manifest_sha256", &self.manifest_sha256)
+            .field("operation_id", &self.operation_id)
+            .field("audience", &self.audience)
+            .field("issued_at_unix_ms", &self.issued_at_unix_ms)
+            .field("expires_at_unix_ms", &self.expires_at_unix_ms)
+            .field("replay_id", &self.replay_id)
+            .field("content_length_bytes", &self.content_length_bytes)
+            .field("signed_token", &"[REDACTED]")
+            .finish()
+    }
 }
 
 impl ArtifactReadDelegation {
@@ -95,7 +139,11 @@ impl ArtifactReadDelegation {
     /// Returns `InvalidRequest` when an identity, digest, timestamp, replay
     /// id, or content length is malformed.
     pub fn validate(&self) -> Result<(), WorkloadError> {
-        if !valid_id(&self.tenant_id)
+        if !valid_id(&self.issuer)
+            || self.signed_token.trim().is_empty()
+            || self.signed_token.len() > 16_384
+            || self.signed_token.bytes().any(|byte| byte.is_ascii_control())
+            || !valid_id(&self.tenant_id)
             || !valid_id(&self.subject_id)
             || self
                 .project_id
@@ -119,8 +167,54 @@ impl ArtifactReadDelegation {
             || self.expires_at_unix_ms <= self.issued_at_unix_ms
             || !valid_id(&self.replay_id)
             || self.content_length_bytes == 0
+            || match (self.format, self.runtime_reference.as_deref()) {
+                (WorkloadArtifactFormat::OciImage, Some(reference)) => {
+                    !image_reference_matches_digest(reference, &self.digest_sha256)
+                }
+                (WorkloadArtifactFormat::OciImage, None) | (_, Some(_)) => true,
+                (_, None) => false,
+            }
         {
             return Err(WorkloadError::InvalidRequest);
+        }
+        Ok(())
+    }
+
+    /// Validates identity bindings without making a time or issuer decision.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidRequest` for malformed claims and
+    /// `ArtifactUnavailable` when the claim does not match the Compute
+    /// operation or immutable Deployments package.
+    pub fn validate_for_structure_and_identity(
+        &self,
+        context: &ExecutionContext,
+        artifact: &WorkloadArtifact,
+    ) -> Result<(), WorkloadError> {
+        context.validate()?;
+        artifact.validate()?;
+        self.validate()?;
+        let version_id = artifact
+            .drive_node_version_id
+            .as_deref()
+            .ok_or(WorkloadError::ArtifactUnavailable)?;
+        if self.tenant_id != context.tenant_id
+            || self.subject_id != context.subject_id
+            || self.project_id != context.project_id
+            || self.app_id != artifact.app_id
+            || self.platform_target_id != artifact.platform_target_id
+            || self.deployment_id != artifact.deployment_id
+            || self.release_id != artifact.release_id
+            || self.package_id != artifact.package_id
+            || self.drive_node_id != artifact.drive_node_id
+            || self.drive_node_version_id != version_id
+            || self.format != artifact.format
+            || self.digest_sha256 != artifact.digest_sha256
+            || self.manifest_sha256 != artifact.manifest_sha256
+            || self.operation_id != context.operation_id
+        {
+            return Err(WorkloadError::ArtifactUnavailable);
         }
         Ok(())
     }
@@ -152,31 +246,12 @@ impl ArtifactReadDelegation {
                 .saturating_sub(self.issued_at_unix_ms)
                 > policy.max_lifetime_ms
             || self.content_length_bytes > policy.max_content_length_bytes
+            || self.format != artifact.format
         {
             return Err(WorkloadError::ArtifactUnavailable);
         }
 
-        let version_id = artifact
-            .drive_node_version_id
-            .as_deref()
-            .ok_or(WorkloadError::ArtifactUnavailable)?;
-        if self.tenant_id != context.tenant_id
-            || self.subject_id != context.subject_id
-            || self.project_id != context.project_id
-            || self.app_id != artifact.app_id
-            || self.platform_target_id != artifact.platform_target_id
-            || self.deployment_id != artifact.deployment_id
-            || self.release_id != artifact.release_id
-            || self.package_id != artifact.package_id
-            || self.drive_node_id != artifact.drive_node_id
-            || self.drive_node_version_id != version_id
-            || self.digest_sha256 != artifact.digest_sha256
-            || self.manifest_sha256 != artifact.manifest_sha256
-            || self.operation_id != context.operation_id
-        {
-            return Err(WorkloadError::ArtifactUnavailable);
-        }
-        Ok(())
+        self.validate_for_structure_and_identity(context, artifact)
     }
 
     /// Checks the returned bytes against the delegated content length.
@@ -354,6 +429,106 @@ pub trait AuthorizedArtifactResolver: Send + Sync {
     ) -> Result<ResolvedArtifact, WorkloadError>;
 }
 
+/// Artifact access composition used by Guest executors.
+///
+/// Legacy access is available only through the explicitly named constructor.
+/// Production profiles should compose a delegation verifier and delegated
+/// resolver.
+#[derive(Clone)]
+pub enum WorkloadArtifactAccess {
+    /// Explicit compatibility path for profiles that predate delegation.
+    Legacy(Arc<dyn AuthorizedArtifactResolver>),
+    /// Audience-bound production access.
+    Delegated {
+        /// Trusted signature and replay verifier.
+        verifier: Arc<dyn ArtifactReadDelegationVerifier>,
+        /// Immutable package resolver.
+        resolver: Arc<dyn DelegatedArtifactResolver>,
+        /// Audience, lifetime, skew, and content-size bounds.
+        policy: ArtifactDelegationPolicy,
+    },
+}
+
+impl fmt::Debug for WorkloadArtifactAccess {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Legacy(_) => formatter.write_str("WorkloadArtifactAccess::Legacy([resolver])"),
+            Self::Delegated { policy, .. } => formatter
+                .debug_struct("WorkloadArtifactAccess::Delegated")
+                .field("policy", policy)
+                .field("verifier", &"[configured]")
+                .field("resolver", &"[configured]")
+                .finish(),
+        }
+    }
+}
+
+impl WorkloadArtifactAccess {
+    /// Constructs the explicit legacy resolver composition.
+    #[must_use]
+    pub fn legacy(resolver: Arc<dyn AuthorizedArtifactResolver>) -> Self {
+        Self::Legacy(resolver)
+    }
+
+    /// Constructs an audience-bound resolver composition.
+    #[must_use]
+    pub fn delegated(
+        verifier: Arc<dyn ArtifactReadDelegationVerifier>,
+        resolver: Arc<dyn DelegatedArtifactResolver>,
+        policy: ArtifactDelegationPolicy,
+    ) -> Self {
+        Self::Delegated {
+            verifier,
+            resolver,
+            policy,
+        }
+    }
+
+    /// Resolves a request using the configured access mode.
+    ///
+    /// # Errors
+    ///
+    /// Returns `ArtifactUnavailable` when a delegated profile lacks a claim
+    /// or a legacy profile receives one. Propagates sanitized authorization,
+    /// source, size, and integrity failures.
+    pub async fn resolve(
+        &self,
+        context: &ExecutionContext,
+        artifact: &WorkloadArtifact,
+        delegation: Option<&ArtifactReadDelegation>,
+    ) -> Result<ResolvedArtifact, WorkloadError> {
+        match self {
+            Self::Legacy(resolver) if delegation.is_none() => {
+                resolve_and_verify(resolver.as_ref(), context, artifact).await
+            }
+            Self::Legacy(_) => Err(WorkloadError::ArtifactUnavailable),
+            Self::Delegated {
+                verifier,
+                resolver,
+                policy,
+            } => {
+                let delegation = delegation.ok_or(WorkloadError::ArtifactUnavailable)?;
+                let now_unix_ms = SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_err(|_| WorkloadError::Unavailable)?
+                    .as_millis();
+                let now_unix_ms = i64::try_from(now_unix_ms)
+                    .map_err(|_| WorkloadError::Unavailable)?;
+                resolve_delegated_and_verify(
+                    verifier.as_ref(),
+                    resolver.as_ref(),
+                    context,
+                    artifact,
+                    delegation,
+                    policy,
+                    now_unix_ms,
+                )
+                .await
+            }
+        }
+    }
+}
+
 /// Resolves an artifact and verifies its immutable package evidence.
 ///
 /// This helper is intended to be called immediately before guest installation.
@@ -393,6 +568,20 @@ fn sha256(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn image_reference_matches_digest(reference: &str, expected_digest: &str) -> bool {
+    let Some((name, digest)) = reference.rsplit_once("@sha256:") else {
+        return false;
+    };
+    !name.is_empty()
+        && name.len() <= 2_048
+        && !name.contains('@')
+        && !name.contains("://")
+        && !name
+            .bytes()
+            .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
+        && digest == expected_digest
 }
 
 #[cfg(test)]
@@ -443,6 +632,7 @@ mod tests {
         content_length_bytes: u64,
     ) -> ArtifactReadDelegation {
         ArtifactReadDelegation {
+            issuer: "deployments-test-issuer".to_owned(),
             tenant_id: context.tenant_id.clone(),
             subject_id: context.subject_id.clone(),
             project_id: context.project_id.clone(),
@@ -453,6 +643,10 @@ mod tests {
             package_id: artifact.package_id.clone(),
             drive_node_id: artifact.drive_node_id.clone(),
             drive_node_version_id: artifact.drive_node_version_id.clone().unwrap_or_default(),
+            format: artifact.format,
+            runtime_reference: (artifact.format == WorkloadArtifactFormat::OciImage).then(|| {
+                format!("registry.invalid/app@sha256:{}", artifact.digest_sha256)
+            }),
             digest_sha256: artifact.digest_sha256.clone(),
             manifest_sha256: artifact.manifest_sha256.clone(),
             operation_id: context.operation_id.clone(),
@@ -461,6 +655,7 @@ mod tests {
             expires_at_unix_ms: 1_005_000,
             replay_id: "replay-1".to_owned(),
             content_length_bytes,
+            signed_token: "signed-token-for-tests".to_owned(),
         }
     }
 

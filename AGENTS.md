@@ -46,7 +46,7 @@ is not resource-level task authorization.
 - `docs/` follows the SDKWORK documentation Canon.
 - `specs/` contains repository and component contracts, not copies of global standards.
 - `apps/` owns architecture-qualified browser surfaces. `crates/` owns Rust modules.
-- `crates/sdkwork-vm-service-host/` is the internal authenticated process-composition boundary. It exposes VM-owned provider/workload routes and delegates Compute/Deployments authority upstream.
+- `crates/sdkwork-vm-service-host/` composes authentication, Compute authorization, provider bindings, and workload execution as a runtime service. `crates/sdkwork-routes-vm-internal-api/` owns HTTP paths, handlers, response mapping, and the route manifest. `crates/sdkwork-api-vm-assembly/` composes the executable route mount and its contract, while `crates/sdkwork-api-vm-standalone-gateway/` owns Web Framework and listener lifecycle. The standalone binary remains fail-closed until production runtime dependencies are composed.
 - `apis/` owns API authorities. Generated SDK output under `sdks/` is generator-owned.
 - `etc/` contains deployable runtime profiles. Secrets and environment-specific credentials are external.
 

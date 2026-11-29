@@ -1,0 +1,25 @@
+[package]
+name = "sdkwork-api-vm-assembly"
+description = "Host-neutral API assembly for SDKWORK VM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_api_vm_assembly"
+
+[dependencies]
+axum.workspace = true
+sdkwork-vm-service-host.workspace = true
+sdkwork-vm-workload-service.workspace = true
+sdkwork-routes-vm-internal-api.workspace = true
+sdkwork-web-bootstrap.workspace = true
+sdkwork-web-core.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+sdkwork-compute-service.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

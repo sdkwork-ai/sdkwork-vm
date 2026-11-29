@@ -1,0 +1,29 @@
+[package]
+name = "sdkwork-routes-vm-internal-api"
+description = "VM internal HTTP route inventory and host mount"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_routes_vm_internal_api"
+
+[dependencies]
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sdkwork-compute-service.workspace = true
+sdkwork-vm-service-host.workspace = true
+sdkwork-vm-provider-spi.workspace = true
+sdkwork-vm-workload-service.workspace = true
+sdkwork-web-axum.workspace = true
+sdkwork-web-core.workspace = true
+sdkwork-web-contract.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+tower = { workspace = true, features = ["util"] }
+tokio.workspace = true
+
+[lints]
+workspace = true

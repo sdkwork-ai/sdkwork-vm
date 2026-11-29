@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-api-vm-standalone-gateway",
+    "displayName": "SDKWORK VM Standalone Gateway",
+    "version": "0.1.0",
+    "type": "rust-api-standalone-gateway",
+    "root": "crates/sdkwork-api-vm-standalone-gateway",
+    "domain": "vm-runtime",
+    "capability": "application-ingress",
+    "surface": "backend-service",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml", "specs/component.spec.json"]
+  },
+  "integration": {
+    "runtimeStatus": "fail-closed",
+    "listenerStarted": false,
+    "limitations": [
+      "Production Compute task authorization, artifact delegation, Guest target and secret resolution, and provider configuration are not composed by the standalone binary."
+    ]
+  },
+  "canonicalSpecs": [
+    {"file": "API_ASSEMBLY_SPEC.md", "path": "../../../sdkwork-specs/API_ASSEMBLY_SPEC.md", "purpose": "Complete contribution composition."},
+    {"file": "APPLICATION_GATEWAY_SPEC.md", "path": "../../../sdkwork-specs/APPLICATION_GATEWAY_SPEC.md", "purpose": "Standalone listener and host lifecycle."},
+    {"file": "APP_RUNTIME_TOPOLOGY_SPEC.md", "path": "../../../sdkwork-specs/APP_RUNTIME_TOPOLOGY_SPEC.md", "purpose": "Deployment profile topology."},
+    {"file": "WEB_FRAMEWORK_SPEC.md", "path": "../../../sdkwork-specs/WEB_FRAMEWORK_SPEC.md", "purpose": "Single Web Framework pipeline."},
+    {"file": "RUST_CODE_SPEC.md", "path": "../../../sdkwork-specs/RUST_CODE_SPEC.md", "purpose": "Rust gateway structure."},
+    {"file": "TEST_SPEC.md", "path": "../../../sdkwork-specs/TEST_SPEC.md", "purpose": "Gateway verification."}
+  ],
+  "contracts": {
+    "layerRole": "runtime-gateway",
+    "publicExports": ["build_router"],
+    "providedPorts": [{"name": "standaloneGatewayRouter", "export": "build_router"}],
+    "requiredPorts": [{"name": "applicationApiAssembly", "export": "sdkwork_api_vm_assembly::assemble_api_router", "provider": "sdkwork-api-vm-assembly"}],
+    "runtimeEntrypoints": ["sdkwork-api-vm-standalone-gateway"],
+    "routeManifest": null,
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": [
+      "cargo test -p sdkwork-api-vm-standalone-gateway",
+      "node ../sdkwork-specs/tools/check-api-assembly-integration-closure.mjs --root . --strict-standalone-hosting",
+      "pnpm run api:assembly:validate"
+    ]
+  }
+}

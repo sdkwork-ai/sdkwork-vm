@@ -3,7 +3,7 @@
   "kind": "sdkwork.component.spec",
   "component": {
     "name": "sdkwork-vm-service-host",
-    "displayName": "SDKWORK VM Service Host",
+    "displayName": "SDKWORK VM Runtime Service Host",
     "version": "0.1.0",
     "type": "rust-crate",
     "root": "sdkwork-vm/crates/sdkwork-vm-service-host",
@@ -45,11 +45,13 @@
       "sdkwork_vm_service_host::IamSessionCallerAuthenticator",
       "sdkwork_vm_service_host::iam::IamSessionAuthenticator",
       "sdkwork_vm_service_host::RuntimeProviderBinding",
-      "sdkwork_vm_service_host::ComputeOperationAuthorizer"
+      "sdkwork_vm_service_host::ComputeOperationAuthorizer",
+      "sdkwork_vm_service_host::ProviderInventoryItem",
+      "sdkwork_vm_service_host::HostError"
     ],
     "providedPorts": [
       {
-        "name": "vmInternalHttp",
+        "name": "vmRuntimeOperationService",
         "export": "sdkwork_vm_service_host::VmServiceHost"
       }
     ],
@@ -76,7 +78,7 @@
       }
     ],
     "sdkDependencies": [],
-    "runtimeEntrypoints": ["/healthz"],
+    "runtimeEntrypoints": [],
     "routeManifest": null,
     "sdkClients": [],
     "dependencyApiExports": [],

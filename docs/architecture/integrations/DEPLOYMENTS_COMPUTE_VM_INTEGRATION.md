@@ -191,10 +191,13 @@ The remaining gap is specific to the current contracts:
   `manifestSha256`, `driveNodeId`, and the optional `driveNodeVersionId` field
   introduced by Deployments contract commit
   `1be5172c9a9c890c6802aff52219e11201d85fb6`. Older package rows may omit the
-  version, so VM must reject them for immutable execution. The response still
-  lacks a complete Drive space/scope locator and an audience-bound artifact
-  read delegation. The version field identifies content but does not authorize
-  access to it.
+  version, so VM must reject them for immutable execution. `packageSizeBytes`
+  is already required and supplies the expected package length. The response
+  still omits `driveSpaceId` and the Drive scope UUID/path needed by the
+  current internal content API, and it has no audience-bound artifact-read
+  delegation. Drive's returned stream length must be checked against
+  `packageSizeBytes`. The version field identifies content but does not
+  authorize access to it.
 - Drive App API `GET /app/v3/api/drive/nodes/{nodeId}/content` requires the
   end user's `Authorization` and `Access-Token`, reads the active node content,
   and bounds a response to 5,592,405 bytes per request. The VM Compute operation
@@ -214,11 +217,13 @@ capabilities before VM can implement an HTTP adapter:
 1. Deployments must bind the dispatchable release/package to a complete
    immutable locator and integrity record: `appId`, `platformTargetId`,
    `deploymentId`, `releaseId`, `packageId`, `packageFormat`, `driveSpaceId`,
-   `driveNodeId`, `driveNodeVersionId`, `contentLength`, `checksumSha256`, and
-   `manifestSha256`. Deployments now publishes the package's optional immutable
-   `driveNodeVersionId`, but still needs to bind and guarantee all remaining
-   locator fields for dispatchable targets. The package version and checksum
-   must remain immutable for the lifetime of that release.
+   `driveNodeId`, `driveNodeVersionId`, `packageSizeBytes`, `checksumSha256`,
+   and `manifestSha256`. `packageSizeBytes` is already required by the package
+   contract. Deployments now publishes the package's optional immutable
+   `driveNodeVersionId`, but dispatchable targets must guarantee it is present
+   and must publish the remaining Drive scope locator fields. The Drive
+   response `contentLength` must equal `packageSizeBytes`. The package version
+   and checksum must remain immutable for the lifetime of that release.
 2. Deployments or Compute must provide an audience-bound, short-lived artifact
    read delegation that Drive can validate. Its claims must bind `tenantId`,
    `subjectId`, optional `projectId`, `packageId`, `releaseId`, `driveSpaceId`,

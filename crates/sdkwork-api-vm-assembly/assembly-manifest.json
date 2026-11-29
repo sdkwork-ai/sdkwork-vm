@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.api.assembly",
+  "applicationCode": "vm",
+  "apiMode": "served",
+  "packageName": "sdkwork-api-vm-assembly",
+  "crateDir": "crates/sdkwork-api-vm-assembly",
+  "routeCrates": [
+    {
+      "packageName": "sdkwork-routes-vm-internal-api",
+      "memberDir": "crates/sdkwork-routes-vm-internal-api",
+      "libName": "sdkwork_routes_vm_internal_api",
+      "surface": "internal-api",
+      "pathPrefix": null,
+      "mountOrder": 0,
+      "componentRef": "crates/sdkwork-routes-vm-internal-api/specs/component.spec.json",
+      "routeManifestRef": "crates/sdkwork-routes-vm-internal-api/src/lib.rs#gateway_route_manifest",
+      "sourceRef": "crates/sdkwork-routes-vm-internal-api/Cargo.toml"
+    }
+  ]
+}

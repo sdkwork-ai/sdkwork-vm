@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-api-vm-assembly",
+    "displayName": "SDKWORK VM API Assembly",
+    "version": "0.1.0",
+    "type": "rust-api-assembly",
+    "root": "crates/sdkwork-api-vm-assembly",
+    "domain": "vm-runtime",
+    "capability": "api-assembly",
+    "surface": "api-assembly",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml", "assembly-manifest.json", "specs/component.spec.json"]
+  },
+  "canonicalSpecs": [
+    {"file": "API_ASSEMBLY_SPEC.md", "path": "../../../sdkwork-specs/API_ASSEMBLY_SPEC.md", "purpose": "Host-neutral API composition."},
+    {"file": "APPLICATION_GATEWAY_SPEC.md", "path": "../../../sdkwork-specs/APPLICATION_GATEWAY_SPEC.md", "purpose": "Gateway dependency direction."},
+    {"file": "WEB_FRAMEWORK_SPEC.md", "path": "../../../sdkwork-specs/WEB_FRAMEWORK_SPEC.md", "purpose": "Framework composition contract."},
+    {"file": "RUST_CODE_SPEC.md", "path": "../../../sdkwork-specs/RUST_CODE_SPEC.md", "purpose": "Rust assembly structure."},
+    {"file": "TEST_SPEC.md", "path": "../../../sdkwork-specs/TEST_SPEC.md", "purpose": "Assembly verification."}
+  ],
+  "contracts": {
+    "layerRole": "runtime-composition",
+    "publicExports": ["."],
+    "providedPorts": [{"name": "vmApiAssembly", "export": "."}],
+    "requiredPorts": [
+      {"name": "vmInternalApiRoutes", "export": "sdkwork_routes_vm_internal_api::gateway_mount", "provider": "sdkwork-routes-vm-internal-api"},
+      {"name": "vmServiceHost", "export": "sdkwork_vm_service_host::VmServiceHost", "provider": "sdkwork-vm-service-host"}
+    ],
+    "runtimeEntrypoints": ["assemble_api_router", "web_module"],
+    "routeManifest": "assembly-manifest.json",
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": [
+      "cargo test -p sdkwork-api-vm-assembly",
+      "pnpm run api:assembly:validate"
+    ]
+  }
+}

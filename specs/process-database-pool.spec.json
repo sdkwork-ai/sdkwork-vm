@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.process-database-pool",
+  "processes": [
+    {
+      "id": "sdkwork-api-vm-standalone-gateway",
+      "consumers": [],
+      "nestedLifecycleDependencies": []
+    }
+  ]
+}

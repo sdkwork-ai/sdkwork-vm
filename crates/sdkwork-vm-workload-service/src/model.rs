@@ -203,6 +203,11 @@ pub struct GuestWorkloadRequest {
     pub context: ExecutionContext,
     /// Deployments release/package reference.
     pub artifact: WorkloadArtifact,
+    /// Short-lived delegated read authorization supplied only to Guest
+    /// execution. It is accepted on input but omitted from every serialized
+    /// request, including durable repository JSON and structured log payloads.
+    #[serde(skip_serializing, default)]
+    pub artifact_delegation: Option<crate::ArtifactReadDelegation>,
     /// Provider-owned instance identity assigned by Compute's runtime adapter.
     pub provider_instance_id: String,
     /// Execution behavior selected by the release profile.
@@ -218,6 +223,9 @@ impl GuestWorkloadRequest {
     pub fn validate(&self) -> Result<(), WorkloadError> {
         self.context.validate()?;
         self.artifact.validate()?;
+        if let Some(delegation) = &self.artifact_delegation {
+            delegation.validate_for_structure_and_identity(&self.context, &self.artifact)?;
+        }
         if !valid_id(&self.provider_instance_id) {
             return Err(WorkloadError::InvalidRequest);
         }
@@ -293,6 +301,7 @@ impl GuestWorkloadRequest {
         let request = Self {
             context: ExecutionContext::try_from(operation)?,
             artifact,
+            artifact_delegation: None,
             provider_instance_id,
             rollback_policy,
         };

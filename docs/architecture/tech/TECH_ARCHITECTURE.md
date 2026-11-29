@@ -17,15 +17,24 @@ SDKWORK VM is the runtime-provider and guest-execution layer between application
 
 The initial runtime adapter is Docker, with QEMU/libvirt required for first-release VM acceptance. Providers are reached only through Compute's authenticated lifecycle execution contract. Application packages and target metadata are consumed from the Deployments authority through its generated API SDK.
 
-The `sdkwork-vm-service-host` crate is the VM process-composition boundary. It
-provides authenticated internal routes for provider inventory/capabilities,
-workload execution, and expired-claim recovery. Its `CallerAuthenticator`
-port is implemented with the platform token verifier or trusted gateway
-identity adapter, which returns tenant/subject/project scope after IAM has
-authorized the caller. The required `ComputeOperationAuthorizer` resolves the
-active task and target against Compute before a runtime or workload mutation
-is dispatched. The host does not infer scope from request body fields or
-provider labels, and it does not persist upstream resource or rollout records.
+The `sdkwork-vm-service-host` crate composes authentication, Compute task
+authorization, node-bound provider implementations, and workload execution as
+a runtime service. The `sdkwork-routes-vm-internal-api` crate owns the
+authenticated HTTP paths, handlers, route manifest, response mapping, and
+delegation to that service. The `sdkwork-api-vm-assembly` crate mounts the
+route router and builds the complete route/OpenAPI/readiness contribution.
+The `sdkwork-api-vm-standalone-gateway` crate applies the SDKWORK Web
+Framework and owns the listener lifecycle. The standalone binary currently
+fails closed and starts no listener until production Compute authorization,
+artifact delegation, Guest target/secret resolution, and provider composition
+are available.
+
+The host's `CallerAuthenticator` port returns tenant/subject/project scope
+after IAM authorizes the caller. The required `ComputeOperationAuthorizer`
+resolves the active task and target against Compute before a runtime or
+workload mutation is dispatched. The host does not infer scope from request
+body fields or provider labels, and it does not persist upstream resource or
+rollout records.
 
 Compute lifecycle execution enters through
 `POST /api/v1/vm/runtime/operations:execute`. Each service-host binding fixes
