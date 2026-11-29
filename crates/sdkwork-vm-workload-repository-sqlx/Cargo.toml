@@ -1,0 +1,24 @@
+[package]
+name = "sdkwork-vm-workload-repository-sqlx"
+description = "PostgreSQL repository for VM-owned workload execution evidence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_workload_repository_sqlx"
+
+[dependencies]
+async-trait.workspace = true
+hex.workspace = true
+sdkwork-database-id.workspace = true
+sdkwork-vm-workload-service.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

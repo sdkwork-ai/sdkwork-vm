@@ -1,0 +1,5 @@
+packages:
+  - "../sdkwork-app-topology"
+  - "apps/sdkwork-vm-pc"
+  - "apps/sdkwork-vm-h5"
+

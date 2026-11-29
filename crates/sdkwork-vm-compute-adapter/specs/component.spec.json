@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-compute-adapter",
+    "displayName": "SDKWORK VM Compute Adapter",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-compute-adapter",
+    "domain": "integration",
+    "capability": "compute-runtime-operation-adapter",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component contracts and dependency-owned integration boundaries."
+    },
+    {
+      "file": "DEPENDENCY_MANAGEMENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/DEPENDENCY_MANAGEMENT_SPEC.md",
+      "purpose": "Native Cargo workspace source dependency rules."
+    },
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../../../../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust adapter structure, async, errors, and observability."
+    },
+    {
+      "file": "INTEGRATION_SPEC.md",
+      "path": "../../../../sdkwork-specs/INTEGRATION_SPEC.md",
+      "purpose": "Provider capability, timeout, retry, and error mapping."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Compute caller identity, tenant isolation, and secret handling."
+    },
+    {
+      "file": "OBSERVABILITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/OBSERVABILITY_SPEC.md",
+      "purpose": "Operation context and correlation fields."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Provider contract and failure-path verification."
+    }
+  ],
+  "contracts": {
+    "layerRole": "backend-provider",
+    "publicExports": [
+      "sdkwork_vm_compute_adapter::ComputeRuntimeProviderAdapter"
+    ],
+    "providedPorts": [
+      {
+        "name": "computeRuntimeOperationProvider",
+        "export": "sdkwork_vm_compute_adapter::ComputeRuntimeProviderAdapter"
+      }
+    ],
+    "requiredPorts": [
+      {
+        "name": "computeRuntimeOperationPort",
+        "export": "sdkwork_compute_service::RuntimeOperationProvider",
+        "provider": "sdkwork-compute-service"
+      },
+      {
+        "name": "runtimeProvider",
+        "export": "sdkwork_vm_provider_spi::RuntimeProvider",
+        "provider": "sdkwork-vm-provider-spi"
+      }
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo test -p sdkwork-vm-compute-adapter"]
+  }
+}

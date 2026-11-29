@@ -1,0 +1,128 @@
+{
+  "$schema": "../sdkwork-specs/schemas/agent.app.config.schema.v3.json",
+  "schemaVersion": 3,
+  "kind": "agent.app",
+  "app": {
+    "key": "sdkwork-vm",
+    "name": "sdkwork-vm",
+    "displayName": "SDKWORK VM",
+    "officialWebsiteUrl": "https://sdkwork.com/apps/sdkwork-vm",
+    "appType": "APP_HTML"
+  },
+  "backend": {
+    "appId": "sdkwork-vm"
+  },
+  "runtime": {
+    "supportedDeploymentProfiles": ["standalone", "cloud"],
+    "defaultDeploymentProfile": "standalone",
+    "family": "server",
+    "framework": "rust-axum"
+  },
+  "media": {
+    "icons": {
+      "primary": {
+        "id": "sdkwork-vm-primary-icon",
+        "url": "https://cdn.sdkwork.com/apps/sdkwork-vm/assets/icon-1024.png",
+        "type": "ICON",
+        "purpose": "PRIMARY",
+        "platform": "APP",
+        "locale": "en-US",
+        "width": 1024,
+        "height": 1024,
+        "format": "PNG",
+        "fileSizeBytes": 0,
+        "enabled": false,
+        "metadata": { "releaseBuildDeferred": true }
+      },
+      "platform": []
+    },
+    "screenshots": [],
+    "previews": []
+  },
+  "publish": {
+    "status": "DRAFT",
+    "platforms": ["WEB"],
+    "installPlatforms": ["WEB"],
+    "stores": [],
+    "storeUrl": "https://sdkwork.com/apps/sdkwork-vm"
+  },
+  "artifacts": {
+    "installConfig": {
+      "packages": [
+        {
+          "id": "linux-x64-standalone-server-tar-gz",
+          "name": "SDKWORK VM standalone server archive",
+          "sourceType": "BINARY_URL",
+          "packageFormat": "TAR_GZ",
+          "platform": "API",
+          "architecture": "x64",
+          "deploymentProfile": "standalone",
+          "runtimeTarget": "server",
+          "profileBinding": "fixed",
+          "enabled": false,
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-vm/STABLE/0.1.0/linux-x64-standalone-server-tar-gz-0.1.0.tar.gz",
+          "metadata": { "releaseBuildDeferred": true }
+        },
+        {
+          "id": "web-universal-dual-browser-tar-gz",
+          "name": "SDKWORK VM PC console static bundle",
+          "sourceType": "BINARY_URL",
+          "packageFormat": "TAR_GZ",
+          "platform": "WEB",
+          "architecture": "universal",
+          "targetPlatform": "web",
+          "clientArchitecture": "pc-web",
+          "runtimeTarget": "browser",
+          "profileBinding": "runtime-configurable",
+          "supportedDeploymentProfiles": ["standalone", "cloud"],
+          "defaultDeploymentProfile": "standalone",
+          "enabled": false,
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-vm/STABLE/0.1.0/web-universal-dual-browser-tar-gz-0.1.0.tar.gz",
+          "metadata": { "releaseBuildDeferred": true }
+        },
+        {
+          "id": "h5-universal-dual-mobile-tar-gz",
+          "name": "SDKWORK VM H5 console static bundle",
+          "sourceType": "BINARY_URL",
+          "packageFormat": "TAR_GZ",
+          "platform": "H5",
+          "architecture": "universal",
+          "targetPlatform": "h5",
+          "clientArchitecture": "h5",
+          "runtimeTarget": "browser",
+          "profileBinding": "runtime-configurable",
+          "supportedDeploymentProfiles": ["standalone", "cloud"],
+          "defaultDeploymentProfile": "standalone",
+          "enabled": false,
+          "url": "https://cdn.sdkwork.com/apps/sdkwork-vm/STABLE/0.1.0/h5-universal-dual-mobile-tar-gz-0.1.0.tar.gz",
+          "metadata": { "releaseBuildDeferred": true }
+        }
+      ]
+    }
+  },
+  "release": {
+    "currentVersion": "0.1.0",
+    "notes": [
+      {
+        "version": "0.1.0",
+        "releaseChannel": "STABLE",
+        "title": "SDKWORK VM 0.1.0",
+        "summary": "Initial development manifest.",
+        "content": "Release publication remains disabled until the PRD acceptance and SDKWORK release gates pass.",
+        "highlights": ["Runtime provider development baseline"],
+        "packageIds": [],
+        "publishedAt": "2026-11-28T00:00:00Z",
+        "current": true,
+        "forceUpdate": false
+      }
+    ]
+  },
+  "security": {
+    "secretsInManifest": false,
+    "releasePublication": "disabled-pending-verification"
+  },
+  "metadata": {
+    "deploymentConfig": "etc/sdkwork.deployment.config.json"
+  }
+}
+

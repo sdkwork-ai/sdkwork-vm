@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #16202a;
+  background: #eef2f5;
+  --ink: #16202a;
+  --muted: #66727d;
+  --line: #d4dce2;
+  --panel: #ffffff;
+  --accent: #006d77;
+  --accent-dark: #00515a;
+  --danger: #b42318;
+  --success: #16704a;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.app-shell { min-height: 100vh; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 28px; background: #102a31; color: white; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #7ad1d0; color: #b8f3ef; font-weight: 800; }
+.brand h1 { margin: 0; font-size: 18px; letter-spacing: 0; }
+.brand p { margin: 2px 0 0; color: #a9c7ca; font-size: 12px; }
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.status { min-height: 24px; color: #b9cbd0; font-size: 13px; }
+.status[data-tone="success"] { color: #86e0b3; }
+.status[data-tone="error"] { color: #ffb0a8; }
+.button { border: 1px solid var(--accent); border-radius: 4px; padding: 9px 14px; background: var(--accent); color: white; font-weight: 650; }
+.button:hover { background: var(--accent-dark); }
+.button.secondary { background: white; color: var(--accent-dark); }
+.button.secondary:hover { background: #e8f4f3; }
+.page { width: min(1440px, 100%); margin: 0 auto; padding: 26px 28px 48px; }
+.connection { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; padding: 18px; background: var(--panel); border: 1px solid var(--line); }
+.field { display: grid; gap: 6px; }
+.field label { color: var(--muted); font-size: 12px; font-weight: 700; }
+.field input, .field select { min-height: 38px; border: 1px solid #bcc7cf; border-radius: 4px; padding: 7px 9px; background: white; color: var(--ink); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr); align-items: start; gap: 18px; margin-top: 18px; }
+.panel { min-width: 0; padding: 18px; background: var(--panel); border: 1px solid var(--line); }
+.panel h2 { margin: 0 0 14px; font-size: 17px; }
+.panel h3 { margin: 0 0 12px; font-size: 14px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0; }
+.text-button { border: 0; padding: 0; background: transparent; color: var(--accent-dark); font-weight: 700; }
+.empty { color: var(--muted); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.full { grid-column: 1 / -1; }
+.form-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+pre { max-height: 300px; overflow: auto; margin: 14px 0 0; padding: 12px; border: 1px solid #dfe5e9; background: #f6f8f9; color: #24323b; font: 12px/1.5 "IBM Plex Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre:empty { display: none; }
+.health-value { min-height: 42px; margin: 0; padding: 10px; border-left: 3px solid var(--accent); background: #f4faf9; color: #36535a; font: 12px/1.5 "IBM Plex Mono", Consolas, monospace; white-space: pre-wrap; }
+.note { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 900px) {
+  .connection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .connection .button { grid-column: 1 / -1; }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .topbar { align-items: flex-start; flex-direction: column; padding: 16px; }
+  .top-actions { width: 100%; justify-content: space-between; }
+  .page { padding: 16px 12px 32px; }
+  .connection, .panel { padding: 14px; }
+  .connection, .form-grid { grid-template-columns: 1fr; }
+  .connection .button, .full { grid-column: auto; }
+  .panel-head { align-items: flex-start; flex-direction: column; }
+  .panel-head .button { width: 100%; }
+}

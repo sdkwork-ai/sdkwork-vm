@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-workload-service",
+    "displayName": "SDKWORK VM Guest Workload Service",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-workload-service",
+    "domain": "runtime",
+    "capability": "guest-workload-execution",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component boundaries and ports."
+    },
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../../../../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust service structure and API rules."
+    },
+    {
+      "file": "INTEGRATION_SPEC.md",
+      "path": "../../../../sdkwork-specs/INTEGRATION_SPEC.md",
+      "purpose": "Guest and provider integration semantics."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Tenant and immutable artifact validation."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Service and failure-path tests."
+    }
+  ],
+  "contracts": {
+    "layerRole": "backend-service",
+    "publicExports": [
+      "sdkwork_vm_workload_service::WorkloadExecutionService",
+      "sdkwork_vm_workload_service::GuestWorkloadExecutor",
+      "sdkwork_vm_workload_service::WorkloadExecutionRepository",
+      "sdkwork_vm_workload_service::AuthorizedArtifactResolver"
+    ],
+    "providedPorts": [
+      {
+        "name": "guestWorkloadExecution",
+        "export": "sdkwork_vm_workload_service::WorkloadExecutionService"
+      },
+      {
+        "name": "workloadExecutionRepository",
+        "export": "sdkwork_vm_workload_service::WorkloadExecutionRepository"
+      }
+    ],
+    "requiredPorts": [
+      {
+        "name": "workloadExecutionRepository",
+        "export": "sdkwork_vm_workload_service::WorkloadExecutionRepository",
+        "provider": "shared-vm-execution-evidence-repository"
+      },
+      {
+        "name": "guestWorkloadExecutor",
+        "export": "sdkwork_vm_workload_service::GuestWorkloadExecutor",
+        "provider": "runtime-provider-or-guest-agent"
+      },
+      {
+        "name": "authorizedArtifactResolver",
+        "export": "sdkwork_vm_workload_service::AuthorizedArtifactResolver",
+        "provider": "deployments-drive-authorized-artifact-source"
+      }
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo test -p sdkwork-vm-workload-service"]
+  }
+}

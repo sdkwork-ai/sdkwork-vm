@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "repositories": {
+    "sdkwork-compute": {
+      "path": "../sdkwork-compute",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-compute.git",
+      "commit": "1854e8f82935f62c571db75f2c35228c220a34c0"
+    },
+    "sdkwork-database": {
+      "path": "../sdkwork-database",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-database.git",
+      "commit": "c314b1b419a642b3c08b7ecfb65514a23ee1266b"
+    },
+    "sdkwork-deployments": {
+      "path": "../sdkwork-deployments",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-deployments.git",
+      "commit": "1be5172c9a9c890c6802aff52219e11201d85fb6"
+    },
+    "sdkwork-id": {
+      "path": "../sdkwork-id",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-id.git",
+      "commit": "92baa3aeb7b2efaba54067dea4b05907246a9fda"
+    },
+    "sdkwork-iam": {
+      "path": "../sdkwork-iam",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-iam.git",
+      "commit": "546860a82f6cc50e674cc23c8c22c1011b1832a6"
+    },
+    "sdkwork-app-topology": {
+      "path": "../sdkwork-app-topology",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-app-topology.git",
+      "commit": "842ecb4cb01491947ff0bc7b071c38c4d9bd411c"
+    },
+    "sdkwork-specs": {
+      "path": "../sdkwork-specs",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-specs.git",
+      "commit": "40b8ac132254eedf0020429dad54780a620e6b2a"
+    },
+    "sdkwork-utils": {
+      "path": "../sdkwork-utils",
+      "remote": "https://github.com/sdkwork-ai/sdkwork-utils.git",
+      "commit": "1b432119fca48a09013e76e1ff8f4c5ab0a99935"
+    }
+  }
+}

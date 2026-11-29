@@ -1,0 +1,82 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sdkwork-vm-provider-spi",
+    "crates/sdkwork-vm-provider-docker",
+    "crates/sdkwork-vm-provider-libvirt",
+    "crates/sdkwork-vm-compute-adapter",
+    "crates/sdkwork-vm-deployments-adapter",
+    "crates/sdkwork-vm-workload-service",
+    "crates/sdkwork-vm-workload-repository-sqlx",
+    "crates/sdkwork-vm-guest-access-ssh",
+    "crates/sdkwork-vm-service-host",
+    "crates/sdkwork-vm-cli",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+async-trait = "0.1"
+axum = "0.8"
+bollard = { version = "0.19", features = ["chrono"] }
+roxmltree = "0.20"
+sdkwork-compute-service = { path = "../sdkwork-compute/crates/sdkwork-compute-service" }
+sdkwork-deploy-contract = { path = "../sdkwork-deployments/crates/sdkwork-deploy-contract" }
+sdkwork-iam-app-sdk = { path = "../sdkwork-iam/sdks/sdkwork-iam-app-sdk/sdkwork-iam-app-sdk-rust/generated/server-openapi" }
+sdkwork-vm-provider-spi = { path = "crates/sdkwork-vm-provider-spi" }
+sdkwork-vm-provider-docker = { path = "crates/sdkwork-vm-provider-docker" }
+sdkwork-vm-provider-libvirt = { path = "crates/sdkwork-vm-provider-libvirt" }
+sdkwork-vm-compute-adapter = { path = "crates/sdkwork-vm-compute-adapter" }
+sdkwork-vm-workload-service = { path = "crates/sdkwork-vm-workload-service" }
+sdkwork-database-id = { path = "../sdkwork-database/crates/sdkwork-database-id" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = "1"
+tar = "0.4"
+tempfile = "3"
+hex = "0.4"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "process", "io-util"] }
+url = "2"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "json"] }
+tracing = { version = "0.1", features = ["attributes"] }
+tower = "0.5"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+rust_2024_compatibility = { level = "warn", priority = -1 }
+single_use_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unused_qualifications = "warn"
+variant_size_differences = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+panic = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+exit = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+large_enum_variant = "warn"
+needless_pass_by_value = "warn"
+must_use_candidate = "warn"
+module_name_repetitions = "allow"
+cast_possible_truncation = "warn"
+cast_lossless = "warn"
+
+[profile.release]
+overflow-checks = true
+

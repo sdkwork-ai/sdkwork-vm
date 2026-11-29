@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-service-host",
+    "displayName": "SDKWORK VM Service Host",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-service-host",
+    "domain": "runtime",
+    "capability": "vm-control-plane-composition",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "API_SPEC.md",
+      "path": "../../../../sdkwork-specs/API_SPEC.md",
+      "purpose": "Response envelopes and command semantics."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Authentication, authorization and tenant isolation."
+    },
+    {
+      "file": "WEB_FRAMEWORK_SPEC.md",
+      "path": "../../../../sdkwork-specs/WEB_FRAMEWORK_SPEC.md",
+      "purpose": "Rust web composition rules."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Route and failure-path verification."
+    }
+  ],
+  "contracts": {
+    "layerRole": "runtime-service-host",
+    "publicExports": [
+      "sdkwork_vm_service_host::VmServiceHost",
+      "sdkwork_vm_service_host::CallerAuthenticator",
+      "sdkwork_vm_service_host::AuthenticatedCaller",
+      "sdkwork_vm_service_host::IamSessionCallerAuthenticator",
+      "sdkwork_vm_service_host::iam::IamSessionAuthenticator",
+      "sdkwork_vm_service_host::RuntimeProviderBinding",
+      "sdkwork_vm_service_host::ComputeOperationAuthorizer"
+    ],
+    "providedPorts": [
+      {
+        "name": "vmInternalHttp",
+        "export": "sdkwork_vm_service_host::VmServiceHost"
+      }
+    ],
+    "requiredPorts": [
+      {
+        "name": "runtimeProvider",
+        "export": "sdkwork_vm_provider_spi::RuntimeProvider",
+        "provider": "configured-runtime-provider"
+      },
+      {
+        "name": "computeRuntimeOperationAdapter",
+        "export": "sdkwork_vm_compute_adapter::ComputeRuntimeProviderAdapter",
+        "provider": "sdkwork-vm-compute-adapter"
+      },
+      {
+        "name": "workloadExecutionService",
+        "export": "sdkwork_vm_workload_service::WorkloadExecutionService",
+        "provider": "vm-workload-composition"
+      },
+      {
+        "name": "computeOperationAuthorizer",
+        "export": "sdkwork_vm_service_host::ComputeOperationAuthorizer",
+        "provider": "sdkwork-compute-public-task-authority"
+      }
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": ["/healthz"],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo test -p sdkwork-vm-service-host"]
+  }
+}

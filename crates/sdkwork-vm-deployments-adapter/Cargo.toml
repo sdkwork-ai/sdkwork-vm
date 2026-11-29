@@ -1,0 +1,17 @@
+[package]
+name = "sdkwork-vm-deployments-adapter"
+description = "Typed Deployments intent mapping for SDKWORK VM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_deployments_adapter"
+
+[dependencies]
+sdkwork-compute-service.workspace = true
+sdkwork-deploy-contract.workspace = true
+sdkwork-vm-workload-service.workspace = true
+
+[lints]
+workspace = true

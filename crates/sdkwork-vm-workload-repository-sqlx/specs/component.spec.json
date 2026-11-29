@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-workload-repository-sqlx",
+    "displayName": "SDKWORK VM Workload PostgreSQL Repository",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-workload-repository-sqlx",
+    "domain": "persistence",
+    "capability": "workload-execution-evidence-postgres",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {"file": "COMPONENT_SPEC.md", "path": "../../../../sdkwork-specs/COMPONENT_SPEC.md", "purpose": "Persistence component boundaries."},
+    {"file": "DATABASE_SPEC.md", "path": "../../../../sdkwork-specs/DATABASE_SPEC.md", "purpose": "PostgreSQL, tenant and id semantics."},
+    {"file": "DATABASE_FRAMEWORK_SPEC.md", "path": "../../../../sdkwork-specs/DATABASE_FRAMEWORK_SPEC.md", "purpose": "Database lifecycle assets and shared pool."},
+    {"file": "MIGRATION_SPEC.md", "path": "../../../../sdkwork-specs/MIGRATION_SPEC.md", "purpose": "Forward migration and release rules."},
+    {"file": "RUST_CODE_SPEC.md", "path": "../../../../sdkwork-specs/RUST_CODE_SPEC.md", "purpose": "Rust repository structure."},
+    {"file": "TEST_SPEC.md", "path": "../../../../sdkwork-specs/TEST_SPEC.md", "purpose": "PostgreSQL concurrency and isolation tests."}
+  ],
+  "contracts": {
+    "layerRole": "backend-repository",
+    "publicExports": ["sdkwork_vm_workload_repository_sqlx::PgWorkloadExecutionRepository"],
+    "providedPorts": [{"name": "workloadExecutionRepository", "export": "sdkwork_vm_workload_repository_sqlx::PgWorkloadExecutionRepository"}],
+    "requiredPorts": [
+      {"name": "workloadExecutionService", "export": "sdkwork_vm_workload_service::WorkloadExecutionRepository", "provider": "sdkwork-vm-workload-service"},
+      {"name": "sharedPostgresPool", "export": "sqlx::PgPool", "provider": "sdkwork-database"},
+      {"name": "approvedIdGenerator", "export": "sdkwork_database_id::IdGenerator", "provider": "sdkwork-database"}
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo check -p sdkwork-vm-workload-repository-sqlx"]
+  }
+}

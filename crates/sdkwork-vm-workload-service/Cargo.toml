@@ -1,0 +1,21 @@
+[package]
+name = "sdkwork-vm-workload-service"
+description = "VM-owned guest workload execution contract and rollback orchestration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_workload_service"
+
+[dependencies]
+async-trait.workspace = true
+hex.workspace = true
+sdkwork-compute-service.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

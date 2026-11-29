@@ -1,0 +1,31 @@
+[package]
+name = "sdkwork-vm-service-host"
+description = "Authenticated Axum composition boundary for SDKWORK VM runtime operations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_service_host"
+
+[dependencies]
+async-trait.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sdkwork-vm-provider-spi.workspace = true
+sdkwork-vm-compute-adapter.workspace = true
+sdkwork-vm-workload-service.workspace = true
+sdkwork-compute-service.workspace = true
+sdkwork-iam-app-sdk.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tower.workspace = true
+tokio = { workspace = true, features = ["net"] }
+
+[lints]
+workspace = true

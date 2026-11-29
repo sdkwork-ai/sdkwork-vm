@@ -1,0 +1,18 @@
+[package]
+name = "sdkwork-vm-provider-spi"
+description = "Runtime provider contracts for SDKWORK VM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_provider_spi"
+
+[dependencies]
+async-trait.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
+

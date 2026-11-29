@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 5,
+  "kind": "sdkwork.app.topology",
+  "appId": "sdkwork-vm",
+  "applicationCode": "vm",
+  "archetype": "application-client-root",
+  "profileRoot": "etc/topology",
+  "profilePattern": "{deploymentProfile}.{environment}.env",
+  "vocabulary": {
+    "deploymentProfile": { "allowed": ["standalone", "cloud"] },
+    "environment": {
+      "allowed": ["development", "test", "staging", "production", "demo"]
+    }
+  },
+  "defaults": {
+    "developmentProfileId": "standalone.development",
+    "productionProfileId": "standalone.production",
+    "desktopBuildProfileId": "standalone.production"
+  },
+  "envKeys": {
+    "deploymentProfile": "SDKWORK_VM_DEPLOYMENT_PROFILE",
+    "environment": "SDKWORK_VM_ENVIRONMENT",
+    "profileId": "SDKWORK_VM_PROFILE_ID",
+    "consoleBind": "SDKWORK_VM_CONSOLE_BIND",
+    "platformApiGatewayUrl": "SDKWORK_VM_PLATFORM_API_GATEWAY_HTTP_URL",
+    "apiGatewayBaseUrl": "SDKWORK_VM_PLATFORM_API_GATEWAY_HTTP_URL",
+    "vmServiceUrl": "SDKWORK_VM_SERVICE_HTTP_URL",
+    "computeApiUrl": "SDKWORK_VM_COMPUTE_API_URL",
+    "deploymentsApiUrl": "SDKWORK_VM_DEPLOYMENTS_API_URL"
+  },
+  "surfaces": {
+    "platform.api-gateway": {
+      "connectivityPlane": "platform",
+      "protocols": ["http"],
+      "httpUrlEnv": "SDKWORK_VM_PLATFORM_API_GATEWAY_HTTP_URL"
+    },
+    "dependency.compute-api": {
+      "connectivityPlane": "dependency",
+      "protocols": ["http"],
+      "httpUrlEnv": "SDKWORK_VM_COMPUTE_API_URL",
+      "apiAuthority": "sdkwork-compute-internal-api"
+    },
+    "dependency.vm-service-host": {
+      "connectivityPlane": "dependency",
+      "protocols": ["http"],
+      "httpUrlEnv": "SDKWORK_VM_SERVICE_HTTP_URL",
+      "apiAuthority": "sdkwork-vm-service-host"
+    },
+    "dependency.deployments-api": {
+      "connectivityPlane": "dependency",
+      "protocols": ["http"],
+      "httpUrlEnv": "SDKWORK_VM_DEPLOYMENTS_API_URL",
+      "apiAuthority": "sdkwork-deployments-app-api"
+    }
+  },
+  "profileFiles": {
+    "standalone.development": "etc/topology/standalone.development.env",
+    "standalone.test": "etc/topology/standalone.test.env",
+    "standalone.staging": "etc/topology/standalone.staging.env",
+    "standalone.production": "etc/topology/standalone.production.env",
+    "cloud.development": "etc/topology/cloud.development.env",
+    "cloud.production": "etc/topology/cloud.production.env"
+  },
+  "orchestration": {
+    "profiles": {
+      "standalone.development": {
+        "processes": [
+          {
+            "id": "vm-console",
+            "role": "client",
+            "script": "_sdkwork:dev:standalone",
+            "bindEnv": "SDKWORK_VM_CONSOLE_BIND"
+          }
+        ],
+        "accessEndpoints": [
+          {
+            "id": "vm-pc-console",
+            "kind": "user-interface",
+            "source": { "processId": "vm-console" },
+            "path": "/apps/sdkwork-vm-pc/",
+            "primary": true,
+            "clientArchitectures": ["pc-web"]
+          },
+          {
+            "id": "vm-h5-console",
+            "kind": "user-interface",
+            "source": { "processId": "vm-console" },
+            "path": "/apps/sdkwork-vm-h5/",
+            "clientArchitectures": ["h5"]
+          }
+        ],
+        "healthSurfaces": []
+      },
+      "standalone.test": { "processes": [], "healthSurfaces": [] },
+      "standalone.staging": { "processes": [], "healthSurfaces": [] },
+      "standalone.production": { "processes": [], "healthSurfaces": [] },
+      "cloud.development": {
+        "processes": [
+          {
+            "id": "vm-console",
+            "role": "client",
+            "script": "_sdkwork:dev:cloud",
+            "bindEnv": "SDKWORK_VM_CONSOLE_BIND"
+          }
+        ],
+        "accessEndpoints": [
+          {
+            "id": "vm-pc-console",
+            "kind": "user-interface",
+            "source": { "processId": "vm-console" },
+            "path": "/apps/sdkwork-vm-pc/",
+            "primary": true,
+            "clientArchitectures": ["pc-web"]
+          },
+          {
+            "id": "vm-h5-console",
+            "kind": "user-interface",
+            "source": { "processId": "vm-console" },
+            "path": "/apps/sdkwork-vm-h5/",
+            "clientArchitectures": ["h5"]
+          }
+        ],
+        "healthSurfaces": []
+      },
+      "cloud.production": { "processes": [], "healthSurfaces": [] }
+    }
+  },
+  "cloudPublicHosts": {
+    "platform.api-gateway": { "httpHost": "api.sdkwork.com" }
+  }
+}

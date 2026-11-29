@@ -1,0 +1,22 @@
+[package]
+name = "sdkwork-vm-provider-docker"
+description = "Docker Engine runtime provider for SDKWORK VM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_provider_docker"
+
+[dependencies]
+async-trait.workspace = true
+bollard.workspace = true
+sdkwork-vm-provider-spi.workspace = true
+sdkwork-vm-workload-service.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true
+

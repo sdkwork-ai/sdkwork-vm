@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-cli",
+    "displayName": "SDKWORK VM CLI",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-cli",
+    "domain": "integration",
+    "capability": "vm-provider-diagnostics",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component ownership and runtime entrypoints."
+    },
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../../../../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Authored source structure."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../../../../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "Crate and command naming."
+    },
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../../../../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust API and process requirements."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "CLI command verification."
+    }
+  ],
+  "contracts": {
+    "layerRole": "tooling",
+    "publicExports": [],
+    "requiredPorts": [
+      {
+        "name": "runtimeProvider",
+        "export": "sdkwork_vm_provider_spi::RuntimeProvider",
+        "provider": "sdkwork-vm-provider-spi"
+      }
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": ["cargo run -p sdkwork-vm-cli --"],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo test -p sdkwork-vm-cli"]
+  }
+}
+

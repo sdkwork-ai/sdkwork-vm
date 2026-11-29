@@ -1,0 +1,22 @@
+[package]
+name = "sdkwork-vm-guest-access-ssh"
+description = "Pinned-host SSH/SFTP access for SDKWORK VM static guest workloads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_guest_access_ssh"
+
+[dependencies]
+async-trait.workspace = true
+flate2.workspace = true
+hex.workspace = true
+sdkwork-vm-workload-service.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

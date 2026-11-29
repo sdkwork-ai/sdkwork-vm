@@ -1,0 +1,45 @@
+{
+  "name": "sdkwork-vm",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "scripts": {
+    "dev": "pnpm dev:standalone",
+    "dev:standalone": "pnpm exec sdkwork-app dev --deployment-profile standalone",
+    "dev:cloud": "pnpm exec sdkwork-app dev --deployment-profile cloud",
+    "stop": "pnpm exec sdkwork-app stop",
+    "test:service-host": "cargo test --manifest-path crates/sdkwork-vm-service-host/Cargo.toml",
+    "check:service-host": "cargo clippy --manifest-path crates/sdkwork-vm-service-host/Cargo.toml --all-targets -- -D warnings",
+    "build": "pnpm exec sdkwork-app build",
+    "test": "pnpm exec sdkwork-app test",
+    "check": "pnpm exec sdkwork-app check",
+    "verify": "pnpm run verify:cross-repo-pins && pnpm exec sdkwork-app verify && node ../sdkwork-specs/tools/verify-repo.mjs --root .",
+    "verify:cross-repo-pins": "node scripts/verify-cross-repo-pins.mjs",
+    "api:assembly:materialize": "node ../sdkwork-specs/tools/materialize-api-assembly.mjs --root .",
+    "api:assembly:validate": "node ../sdkwork-specs/tools/validate-api-assembly.mjs --root .",
+    "db:validate": "node ../sdkwork-specs/tools/check-database-framework-standard.mjs --root .",
+    "topology:validate": "pnpm exec sdkwork-app topology:validate",
+    "topology:plan": "pnpm exec sdkwork-app topology:plan",
+    "clean": "pnpm exec sdkwork-app clean",
+    "db:plan": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . plan",
+    "db:init": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . init",
+    "db:migrate": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . migrate",
+    "db:status": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . status",
+    "db:drift": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . drift",
+    "db:seed": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . seed",
+    "db:drift:check": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . drift-check",
+    "db:materialize:contract": "node ../sdkwork-specs/tools/materialize-database-contract-from-baseline.mjs --root . --baseline database/ddl/baseline/postgres/0001_vm_baseline.sql --module-id vm --owner sdkwork-runtime-platform --prefixes vm_ --engines postgres",
+    "db:bootstrap": "node scripts/bootstrap-database.mjs",
+    "_sdkwork:dev:standalone": "node scripts/serve-console.mjs",
+    "_sdkwork:dev:cloud": "node scripts/serve-console.mjs",
+    "_sdkwork:build": "cargo build --workspace --release && node --check scripts/serve-console.mjs && node --check apps/sdkwork-vm-console/app.js",
+    "_sdkwork:test": "cargo test --workspace",
+    "_sdkwork:verify": "pnpm run _sdkwork:test && pnpm run _sdkwork:check && pnpm run db:validate",
+    "_sdkwork:check": "cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && node --check scripts/serve-console.mjs && node --check apps/sdkwork-vm-console/app.js && node ../sdkwork-specs/tools/check-application-layering.mjs --root . && node ../sdkwork-specs/tools/check-topology-deployment-profiles.mjs --root . && node ../sdkwork-specs/tools/check-source-config-standard.mjs --root . && node ../sdkwork-specs/tools/check-api-operation-patterns.mjs --workspace . && node ../sdkwork-specs/tools/check-api-response-envelope.mjs --workspace . && node ../sdkwork-specs/tools/check-pagination.mjs --workspace .",
+    "_sdkwork:clean": "cargo clean"
+  },
+  "devDependencies": {
+    "@sdkwork/app-topology": "workspace:*"
+  }
+}
+

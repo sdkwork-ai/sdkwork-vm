@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm",
+    "displayName": "SDKWORK VM",
+    "version": "0.1.0",
+    "type": "multi-surface-workspace",
+    "root": "sdkwork-vm",
+    "domain": "integration",
+    "capability": "vm-runtime",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml", "agent.app.config.json"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "SDKWORK_WORKSPACE_SPEC.md",
+      "path": "../sdkwork-specs/SDKWORK_WORKSPACE_SPEC.md",
+      "purpose": "Repository and application root layout."
+    },
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Machine-readable component contract."
+    },
+    {
+      "file": "APPLICATION_SPEC.md",
+      "path": "../sdkwork-specs/APPLICATION_SPEC.md",
+      "purpose": "Application composition and ownership boundaries."
+    },
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Authored source structure."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "SDKWORK naming."
+    },
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust crate structure and verification."
+    },
+    {
+      "file": "REQUIREMENTS_SPEC.md",
+      "path": "../sdkwork-specs/REQUIREMENTS_SPEC.md",
+      "purpose": "Product requirements and traceability."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Credential, authorization, and tenant security."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Required test and verification evidence."
+    }
+  ],
+  "contracts": {
+    "publicExports": [],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "events": [],
+    "configKeys": ["agent.app.config.json", "etc/sdkwork.deployment.config.json"]
+  },
+  "verification": {
+    "commands": ["node ../sdkwork-specs/tools/verify-repo.mjs --root ."]
+  }
+}

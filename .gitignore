@@ -1,0 +1,11 @@
+/target/
+/dist/
+/node_modules/
+/coverage/
+/.env
+/.env.*
+!/.env.example
+/.sdkwork/runtime/
+/.sdkwork/secrets/
+*.log
+

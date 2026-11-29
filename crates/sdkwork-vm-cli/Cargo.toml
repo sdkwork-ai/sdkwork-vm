@@ -1,0 +1,17 @@
+[package]
+name = "sdkwork-vm-cli"
+description = "SDKWORK VM provider and runtime operations CLI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+sdkwork-vm-provider-docker.workspace = true
+sdkwork-vm-provider-libvirt.workspace = true
+sdkwork-vm-provider-spi.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
+

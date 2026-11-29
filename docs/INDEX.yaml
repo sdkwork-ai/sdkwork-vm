@@ -1,0 +1,35 @@
+schemaVersion: 1
+kind: sdkwork.docs.index
+repository: sdkwork-vm
+canon:
+  prd: docs/product/prd/PRD.md
+  techArchitecture: docs/architecture/tech/TECH_ARCHITECTURE.md
+  integrationContract: docs/architecture/integrations/DEPLOYMENTS_COMPUTE_VM_INTEGRATION.md
+  serviceHost: crates/sdkwork-vm-service-host/README.md
+entries:
+  - id: REQ-2026-0002
+    path: docs/product/requirements/REQ-2026-0002-commercial-cloud-provider-readiness.md
+    layer: work
+    audience: [product, engineering]
+    status: in-progress
+  - id: ADR-20261128-compute-runtime-ownership
+    path: docs/architecture/decisions/ADR-20261128-compute-runtime-ownership.md
+    layer: work
+    audience: [architecture, engineering]
+    status: accepted
+  - id: ADR-20261128-deployment-compute-vm-ownership
+    path: docs/architecture/decisions/ADR-20261128-deployment-compute-vm-ownership.md
+    layer: work
+    audience: [architecture, engineering]
+    status: accepted
+  - id: PLAN-2026-0001
+    path: docs/engineering/plans/PLAN-2026-0001-vm-commercial-readiness.md
+    layer: work
+    audience: [engineering, operations]
+    status: in-progress
+  - id: DEPLOYMENTS-COMPUTE-VM-INTEGRATION
+    path: docs/architecture/integrations/DEPLOYMENTS_COMPUTE_VM_INTEGRATION.md
+    layer: architecture
+    audience: [architecture, engineering, operations]
+    status: accepted
+domains: []

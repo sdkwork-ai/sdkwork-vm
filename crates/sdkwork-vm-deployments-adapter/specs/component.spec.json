@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-deployments-adapter",
+    "displayName": "SDKWORK VM Deployments Adapter",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-deployments-adapter",
+    "domain": "integration",
+    "capability": "deployments-intent-mapping",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component contracts and dependency-owned integration boundaries."
+    },
+    {
+      "file": "DEPENDENCY_MANAGEMENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/DEPENDENCY_MANAGEMENT_SPEC.md",
+      "purpose": "Native Cargo workspace source dependency rules."
+    },
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../../../../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust crate structure and implementation standards."
+    },
+    {
+      "file": "INTEGRATION_SPEC.md",
+      "path": "../../../../sdkwork-specs/INTEGRATION_SPEC.md",
+      "purpose": "Deployments and runtime integration boundaries."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Tenant authorization and artifact handling boundaries."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Contract and negative-case verification requirements."
+    }
+  ],
+  "contracts": {
+    "layerRole": "backend-provider",
+    "publicExports": [
+      "sdkwork_vm_deployments_adapter::map_deployment_intent",
+      "sdkwork_vm_deployments_adapter::RuntimeDeploymentIntent",
+      "sdkwork_vm_deployments_adapter::ArtifactReference",
+      "sdkwork_vm_deployments_adapter::NotSupported"
+    ],
+    "providedPorts": [],
+    "requiredPorts": [
+      {
+        "name": "deploymentsContract",
+        "export": "sdkwork_deploy_contract::AppDeploymentResponse",
+        "provider": "sdkwork-deploy-contract"
+      }
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo test -p sdkwork-vm-deployments-adapter"]
+  }
+}

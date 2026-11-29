@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.database.prefix-registry",
+  "prefixes": [
+    {
+      "prefix": "vm_",
+      "profile": "operational_state",
+      "owner": "sdkwork-runtime-platform",
+      "write_owner": "sdkwork-vm-workload-repository-sqlx",
+      "system_of_record": true,
+      "domain": "vm"
+    }
+  ]
+}

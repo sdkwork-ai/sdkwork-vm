@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-vm-guest-access-ssh",
+    "displayName": "SDKWORK VM SSH Guest Access",
+    "version": "0.1.0",
+    "type": "rust-crate",
+    "root": "sdkwork-vm/crates/sdkwork-vm-guest-access-ssh",
+    "domain": "integration",
+    "capability": "linux-static-site-guest-access-ssh",
+    "languages": ["rust"],
+    "generated": false,
+    "private": true,
+    "manifests": ["Cargo.toml"]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "COMPONENT_SPEC.md",
+      "path": "../../../../sdkwork-specs/COMPONENT_SPEC.md",
+      "purpose": "Component ownership and port contracts."
+    },
+    {
+      "file": "INTEGRATION_SPEC.md",
+      "path": "../../../../sdkwork-specs/INTEGRATION_SPEC.md",
+      "purpose": "External guest transport and provider integration."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Host-key pinning, least privilege, and tenant isolation."
+    },
+    {
+      "file": "SUPPLY_CHAIN_SECURITY_SPEC.md",
+      "path": "../../../../sdkwork-specs/SUPPLY_CHAIN_SECURITY_SPEC.md",
+      "purpose": "Immutable artifact digest verification."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Archive safety and real Guest verification."
+    }
+  ],
+  "contracts": {
+    "layerRole": "backend-provider",
+    "publicExports": [
+      "sdkwork_vm_guest_access_ssh::SshGuestWorkloadExecutor",
+      "sdkwork_vm_guest_access_ssh::SshGuestTarget",
+      "sdkwork_vm_guest_access_ssh::SshGuestTargetError",
+      "sdkwork_vm_guest_access_ssh::SshGuestTargetResolver"
+    ],
+    "providedPorts": [
+      {
+        "name": "sshGuestWorkloadExecutor",
+        "export": "sdkwork_vm_guest_access_ssh::SshGuestWorkloadExecutor"
+      }
+    ],
+    "requiredPorts": [
+      {
+        "name": "authorizedArtifactResolver",
+        "export": "sdkwork_vm_workload_service::AuthorizedArtifactResolver",
+        "provider": "deployments-drive-artifact-delegation"
+      },
+      {
+        "name": "sshGuestTargetResolver",
+        "export": "sdkwork_vm_guest_access_ssh::SshGuestTargetResolver",
+        "provider": "compute-node-profile-and-secret-manager"
+      }
+    ],
+    "sdkDependencies": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "dependencyApiExports": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": ["cargo test -p sdkwork-vm-guest-access-ssh"]
+  }
+}

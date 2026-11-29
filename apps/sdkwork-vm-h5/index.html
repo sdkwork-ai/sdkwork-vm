@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="SDKWORK VM H5 operations console">
+  <title>SDKWORK VM | H5 控制台</title>
+  <link rel="stylesheet" href="../sdkwork-vm-console/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">VM</span><div><h1>SDKWORK VM</h1><p>移动运维控制台</p></div></div>
+      <div class="top-actions"><span id="message" class="status" role="status">等待连接配置</span><button id="healthCheck" class="button secondary" type="button">检查</button></div>
+    </header>
+    <main class="page">
+      <section class="connection" aria-labelledby="connection-title">
+        <div class="field"><label id="connection-title" for="vmBaseUrl">VM 服务地址</label><input id="vmBaseUrl" type="url" autocomplete="url"></div>
+        <div class="field"><label for="computeBaseUrl">Compute 服务地址</label><input id="computeBaseUrl" type="url" autocomplete="url"></div>
+        <div class="field"><label for="tenantId">租户 ID</label><input id="tenantId" autocomplete="organization" required></div>
+        <div class="field"><label for="token">Bearer Token</label><input id="token" type="password" autocomplete="current-password" required></div>
+        <button id="saveConnection" class="button" type="button">保存</button>
+      </section>
+      <section class="panel" style="margin-top:18px" aria-labelledby="health-title"><div class="panel-head"><h2 id="health-title">运行状态</h2></div><p id="healthValue" class="health-value">尚未执行检查</p></section>
+      <section class="panel" style="margin-top:18px" aria-labelledby="provider-title"><div class="panel-head"><h2 id="provider-title">Provider 节点</h2><button id="refreshProviders" class="button secondary" type="button">刷新</button></div><p class="note">节点和资源由 Compute 授权调度。</p><div class="table-wrap"><table><thead><tr><th>Provider</th><th>节点</th><th>版本</th><th>能力</th></tr></thead><tbody id="providersBody"><tr><td colspan="4" class="empty">尚未加载</td></tr></tbody></table></div><pre id="providerOutput" aria-label="Provider response"></pre></section>
+      <section class="panel" style="margin-top:18px" aria-labelledby="provision-title"><h2 id="provision-title">申请实例</h2><p class="note">提交后轮询 Runtime operation 状态。</p><form id="provisionForm"><div class="form-grid"><div class="field"><label for="subjectId">主体 ID</label><input id="subjectId" required></div><div class="field"><label for="projectId">项目 ID</label><input id="projectId"></div><div class="field"><label for="consumerRef">消费者引用</label><input id="consumerRef" required></div><div class="field"><label for="providerType">Provider 类型</label><select id="providerType"><option value="docker">docker</option><option value="libvirt">libvirt</option></select></div><div class="field"><label for="nodeId">节点 ID</label><input id="nodeId"></div><div class="field"><label for="assuranceLevel">保障等级</label><input id="assuranceLevel" required></div><div class="field"><label for="vcpu">vCPU</label><input id="vcpu" type="number" min="1" required></div><div class="field"><label for="memoryMb">内存 MB</label><input id="memoryMb" type="number" min="256" required></div><div class="field"><label for="diskMb">磁盘 MB</label><input id="diskMb" type="number" min="1024" required></div><div class="field full"><label for="image">不可变镜像引用</label><input id="image" required></div><input id="taskId" type="hidden"><input id="operationId" type="hidden"><input id="idempotencyKey" type="hidden"><input id="instanceId" type="hidden"><input id="allocationId" type="hidden"></div><div class="form-actions"><button class="button" type="submit">提交</button></div></form><pre id="provisionOutput" aria-label="Provision response"></pre></section>
+      <section class="panel" style="margin-top:18px" aria-labelledby="task-title"><h2 id="task-title">任务状态</h2><div class="form-grid"><div class="field"><label for="operationLookup">Operation ID</label><input id="operationLookup"></div><div class="form-actions"><button id="lookupTask" class="button secondary" type="button">查询</button></div></div><pre id="taskOutput" aria-label="Runtime task response"></pre></section>
+    </main>
+  </div>
+  <script type="module" src="../sdkwork-vm-console/app.js"></script>
+</body>
+</html>

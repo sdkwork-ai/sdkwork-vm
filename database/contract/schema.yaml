@@ -1,0 +1,17 @@
+schema_version: 1
+kind: sdkwork.database.schema
+database_role: authoritative-server
+module_id: vm
+contract_version: 0.1.0
+owner_team: sdkwork-runtime-platform
+compliance_level: L2
+engines:
+  - postgres
+table_prefix: vm_
+write_owner: sdkwork-vm-workload-repository-sqlx
+tables:
+  - name: vm_workload_execution
+    profile: operational_state
+    lifecycle_status: active
+    owner: sdkwork-runtime-platform
+    description: Tenant-scoped idempotent workload execution evidence and fencing claim.

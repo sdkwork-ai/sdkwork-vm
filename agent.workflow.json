@@ -1,0 +1,103 @@
+{
+  "$schema": "../sdkwork-github-workflow/schemas/agent-workflow.schema.json",
+  "schemaVersion": "2026-06-06.agent.workflow.v1",
+  "app": {
+    "id": "sdkwork-vm",
+    "name": "SDKWORK VM",
+    "repository": "sdkwork-ai/sdkwork-vm",
+    "sourcePath": ".",
+    "configPath": "agent.app.config.json"
+  },
+  "release": {
+    "artifactPrefix": "sdkwork-vm",
+    "defaultVersion": "0.1.0"
+  },
+  "dependencies": [
+    {
+      "id": "sdkwork-compute",
+      "repository": "sdkwork-ai/sdkwork-compute",
+      "ref": "5d413a099499ba40979b09bcb422044f5a27ebc1"
+    },
+    {
+      "id": "sdkwork-database",
+      "repository": "sdkwork-ai/sdkwork-database",
+      "ref": "c314b1b419a642b3c08b7ecfb65514a23ee1266b"
+    },
+    {
+      "id": "sdkwork-deployments",
+      "repository": "sdkwork-ai/sdkwork-deployments",
+      "ref": "0fbbf96ba4904a1a1a58c37da5a855e08b2440c2"
+    },
+    {
+      "id": "sdkwork-id",
+      "repository": "sdkwork-ai/sdkwork-id",
+      "ref": "92baa3aeb7b2efaba54067dea4b05907246a9fda"
+    },
+    {
+      "id": "sdkwork-app-topology",
+      "repository": "sdkwork-ai/sdkwork-app-topology",
+      "ref": "842ecb4cb01491947ff0bc7b071c38c4d9bd411c"
+    },
+    {
+      "id": "sdkwork-utils",
+      "repository": "sdkwork-ai/sdkwork-utils",
+      "ref": "1b432119fca48a09013e76e1ff8f4c5ab0a99935"
+    }
+  ],
+  "verificationDependencies": [
+    {
+      "id": "sdkwork-specs",
+      "repository": "sdkwork-ai/sdkwork-specs",
+      "ref": "40b8ac132254eedf0020429dad54780a620e6b2a",
+      "purpose": "Validate repository, documentation and database framework standards"
+    }
+  ],
+  "toolchains": {
+    "node": "24",
+    "pnpm": "12.4.1",
+    "rust": "stable"
+  },
+  "lifecycle": {},
+  "targets": [
+    {
+      "id": "web-universal-dual-browser-tar-gz",
+      "profile": "browser",
+      "platform": "web",
+      "architecture": "universal",
+      "formats": ["tar.gz"],
+      "runner": "ubuntu-24.04",
+      "outputGlobs": [
+        "target/bin-packages/web-universal-dual-browser-tar-gz-*.tar.gz",
+        "target/bin-packages/web-universal-dual-browser-tar-gz-*.tar.gz.sha256"
+      ],
+      "profileBinding": "runtime-configurable",
+      "runtimeTarget": "browser",
+      "supportedDeploymentProfiles": ["standalone", "cloud"],
+      "defaultDeploymentProfile": "standalone",
+      "targetPlatform": "web",
+      "clientArchitecture": "pc-web"
+    },
+    {
+      "id": "h5-universal-dual-mobile-tar-gz",
+      "profile": "mobile",
+      "platform": "h5",
+      "architecture": "universal",
+      "formats": ["tar.gz"],
+      "runner": "ubuntu-24.04",
+      "outputGlobs": [
+        "target/bin-packages/h5-universal-dual-mobile-tar-gz-*.tar.gz",
+        "target/bin-packages/h5-universal-dual-mobile-tar-gz-*.tar.gz.sha256"
+      ],
+      "profileBinding": "runtime-configurable",
+      "runtimeTarget": "browser",
+      "supportedDeploymentProfiles": ["standalone", "cloud"],
+      "defaultDeploymentProfile": "standalone",
+      "targetPlatform": "h5",
+      "clientArchitecture": "h5"
+    }
+  ],
+  "security": {},
+  "publish": {},
+  "deployments": [],
+  "workflowRole": "ci-only"
+}

@@ -1,0 +1,22 @@
+[package]
+name = "sdkwork-vm-provider-libvirt"
+description = "Constrained libvirt/QEMU-KVM runtime provider for SDKWORK VM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sdkwork_vm_provider_libvirt"
+
+[dependencies]
+async-trait.workspace = true
+hex.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sdkwork-vm-provider-spi.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
