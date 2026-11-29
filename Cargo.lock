@@ -313,7 +313,7 @@ dependencies = [
  "serde_json",
  "serde_repr",
  "serde_urlencoded",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
  "tokio-util",
  "tower-service",
@@ -1522,7 +1522,7 @@ dependencies = [
  "jni-sys",
  "log",
  "simd_cesu8",
- "thiserror 2.0.21",
+ "thiserror",
  "walkdir",
  "windows-link",
 ]
@@ -1702,16 +1702,6 @@ name = "mime"
 version = "0.3.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
-
-[[package]]
-name = "mime_guess"
-version = "2.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e"
-dependencies = [
- "mime",
- "unicase",
-]
 
 [[package]]
 name = "miniz_oxide"
@@ -2018,7 +2008,7 @@ dependencies = [
  "rustc-hash",
  "rustls",
  "socket2",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
  "tracing",
  "web-time",
@@ -2041,7 +2031,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "slab",
- "thiserror 2.0.21",
+ "thiserror",
  "tinyvec",
  "tracing",
  "web-time",
@@ -2243,7 +2233,6 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "futures-core",
- "futures-util",
  "http",
  "http-body",
  "http-body-util",
@@ -2252,7 +2241,6 @@ dependencies = [
  "hyper-util",
  "js-sys",
  "log",
- "mime_guess",
  "percent-encoding",
  "pin-project-lite",
  "quinn",
@@ -2486,11 +2474,16 @@ dependencies = [
  "async-trait",
  "axum",
  "sdkwork-compute-service",
+ "sdkwork-database-id",
  "sdkwork-routes-vm-internal-api",
+ "sdkwork-vm-provider-docker",
+ "sdkwork-vm-provider-libvirt",
  "sdkwork-vm-service-host",
+ "sdkwork-vm-workload-repository-sqlx",
  "sdkwork-vm-workload-service",
  "sdkwork-web-bootstrap",
  "sdkwork-web-core",
+ "sqlx 0.8.6",
  "tokio",
 ]
 
@@ -2499,6 +2492,7 @@ name = "sdkwork-api-vm-standalone-gateway"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "rustls",
  "sdkwork-api-vm-assembly",
  "sdkwork-iam-web-adapter",
  "sdkwork-web-bootstrap",
@@ -2515,7 +2509,7 @@ dependencies = [
  "axum",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror",
  "time",
  "tokio",
  "tracing",
@@ -2527,7 +2521,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror",
  "toml",
  "tracing",
  "url",
@@ -2552,7 +2546,7 @@ dependencies = [
  "sdkwork-database-config",
  "serde",
  "sqlx 0.9.1",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
  "tracing",
  "url",
@@ -2567,7 +2561,7 @@ dependencies = [
  "sdkwork-utils-rust",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror",
 ]
 
 [[package]]
@@ -2577,17 +2571,6 @@ dependencies = [
  "sdkwork-utils-rust",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "sdkwork-iam-app-sdk"
-version = "1.0.0"
-dependencies = [
- "http",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -2680,6 +2663,7 @@ dependencies = [
  "sdkwork-vm-provider-spi",
  "sdkwork-vm-service-host",
  "sdkwork-vm-workload-service",
+ "sdkwork-web-axum",
  "sdkwork-web-contract",
  "sdkwork-web-core",
  "serde",
@@ -2784,7 +2768,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "serde",
- "thiserror 2.0.21",
+ "thiserror",
 ]
 
 [[package]]
@@ -2793,16 +2777,15 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "axum",
+ "reqwest",
  "sdkwork-compute-service",
- "sdkwork-iam-app-sdk",
  "sdkwork-vm-compute-adapter",
  "sdkwork-vm-provider-spi",
  "sdkwork-vm-workload-service",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
- "url",
 ]
 
 [[package]]
@@ -2827,8 +2810,9 @@ dependencies = [
  "hex",
  "sdkwork-compute-service",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
 ]
 
@@ -3237,7 +3221,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
  "tokio-stream",
  "tracing",
@@ -3274,7 +3258,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.2",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror",
  "tokio",
  "tokio-stream",
  "tracing",
@@ -3395,7 +3379,7 @@ dependencies = [
  "smallvec",
  "sqlx-core 0.8.6",
  "stringprep",
- "thiserror 2.0.21",
+ "thiserror",
  "tracing",
  "whoami 1.6.1",
 ]
@@ -3423,7 +3407,7 @@ dependencies = [
  "sha1 0.11.0",
  "sha2 0.11.2",
  "sqlx-core 0.9.1",
- "thiserror 2.0.21",
+ "thiserror",
  "tracing",
 ]
 
@@ -3459,7 +3443,7 @@ dependencies = [
  "smallvec",
  "sqlx-core 0.8.6",
  "stringprep",
- "thiserror 2.0.21",
+ "thiserror",
  "tracing",
  "whoami 1.6.1",
 ]
@@ -3495,7 +3479,7 @@ dependencies = [
  "smallvec",
  "sqlx-core 0.9.1",
  "stringprep",
- "thiserror 2.0.21",
+ "thiserror",
  "tracing",
  "whoami 2.1.3",
 ]
@@ -3519,7 +3503,7 @@ dependencies = [
  "serde",
  "serde_urlencoded",
  "sqlx-core 0.8.6",
- "thiserror 2.0.21",
+ "thiserror",
  "tracing",
  "url",
 ]
@@ -3544,7 +3528,7 @@ dependencies = [
  "percent-encoding",
  "serde",
  "sqlx-core 0.9.1",
- "thiserror 2.0.21",
+ "thiserror",
  "tracing",
  "url",
 ]
@@ -3640,31 +3624,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "1.0.69"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
-dependencies = [
- "thiserror-impl 1.0.69",
-]
-
-[[package]]
-name = "thiserror"
 version = "2.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
 dependencies = [
- "thiserror-impl 2.0.21",
-]
-
-[[package]]
-name = "thiserror-impl"
-version = "1.0.69"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
+ "thiserror-impl",
 ]
 
 [[package]]
@@ -3989,7 +3953,7 @@ dependencies = [
  "log",
  "rand 0.9.5",
  "sha1 0.10.7",
- "thiserror 2.0.21",
+ "thiserror",
 ]
 
 [[package]]
@@ -3997,12 +3961,6 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "unicase"
-version = "2.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "357cc3acc6a036009fd6c973ed009037c732d60d0b4f6c673e9041497482a28f"
 
 [[package]]
 name = "unicode-bidi"

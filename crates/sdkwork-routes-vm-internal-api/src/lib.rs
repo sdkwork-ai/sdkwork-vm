@@ -36,42 +36,42 @@ const WORKLOAD_RECOVER_PERMISSION: &str = "vm.workload.recover";
 const ROUTES: &[HttpRoute] = &[
     HttpRoute::ingress_token(
         HttpMethod::Get,
-        "/api/v1/vm/providers",
+        "/internal/v3/api/vm/providers",
         "vm-runtime",
         "vmProviders.list",
     )
     .with_required_permission(PROVIDER_READ_PERMISSION),
     HttpRoute::ingress_token(
         HttpMethod::Get,
-        "/api/v1/vm/providers/{provider_type}/capabilities",
+        "/internal/v3/api/vm/providers/{provider_type}/capabilities",
         "vm-runtime",
         "vmProviders.capabilities",
     )
     .with_required_permission(PROVIDER_READ_PERMISSION),
     HttpRoute::ingress_token(
         HttpMethod::Get,
-        "/api/v1/vm/nodes/{node_id}/providers/{provider_type}/capabilities",
+        "/internal/v3/api/vm/nodes/{node_id}/providers/{provider_type}/capabilities",
         "vm-runtime",
         "vmNodes.providerCapabilities",
     )
     .with_required_permission(PROVIDER_READ_PERMISSION),
     HttpRoute::ingress_token(
         HttpMethod::Post,
-        "/api/v1/vm/workloads:execute",
+        "/internal/v3/api/vm/workloads:execute",
         "vm-runtime",
         "vmWorkloads.execute",
     )
     .with_required_permission(WORKLOAD_EXECUTE_PERMISSION),
     HttpRoute::ingress_token(
         HttpMethod::Post,
-        "/api/v1/vm/workloads:recover",
+        "/internal/v3/api/vm/workloads:recover",
         "vm-runtime",
         "vmWorkloads.recover",
     )
     .with_required_permission(WORKLOAD_RECOVER_PERMISSION),
     HttpRoute::ingress_token(
         HttpMethod::Post,
-        "/api/v1/vm/runtime/operations:execute",
+        "/internal/v3/api/vm/runtime/operations:execute",
         "vm-runtime",
         "vmRuntimeOperations.execute",
     )
@@ -85,21 +85,27 @@ where
 {
     Router::new()
         .route(
-            "/api/v1/vm/providers",
+            "/internal/v3/api/vm/providers",
             axum::routing::get(list_providers::<E>),
         )
         .route(
-            "/api/v1/vm/providers/{provider_type}/capabilities",
+            "/internal/v3/api/vm/providers/{provider_type}/capabilities",
             axum::routing::get(provider_capabilities::<E>),
         )
         .route(
-            "/api/v1/vm/nodes/{node_id}/providers/{provider_type}/capabilities",
+            "/internal/v3/api/vm/nodes/{node_id}/providers/{provider_type}/capabilities",
             axum::routing::get(node_provider_capabilities::<E>),
         )
-        .route("/api/v1/vm/workloads:execute", post(execute_workload::<E>))
-        .route("/api/v1/vm/workloads:recover", post(recover_workload::<E>))
         .route(
-            "/api/v1/vm/runtime/operations:execute",
+            "/internal/v3/api/vm/workloads:execute",
+            post(execute_workload::<E>),
+        )
+        .route(
+            "/internal/v3/api/vm/workloads:recover",
+            post(recover_workload::<E>),
+        )
+        .route(
+            "/internal/v3/api/vm/runtime/operations:execute",
             post(execute_runtime_operation::<E>),
         )
         .with_state(host)
@@ -684,13 +690,13 @@ mod tests {
         }));
         assert_eq!(
             manifest
-                .match_route("GET", "/api/v1/vm/providers")
+                .match_route("GET", "/internal/v3/api/vm/providers")
                 .and_then(|route| route.required_permission),
             Some(PROVIDER_READ_PERMISSION)
         );
         assert_eq!(
             manifest
-                .match_route("POST", "/api/v1/vm/runtime/operations:execute")
+                .match_route("POST", "/internal/v3/api/vm/runtime/operations:execute")
                 .and_then(|route| route.required_permission),
             Some(RUNTIME_EXECUTE_PERMISSION)
         );
@@ -703,7 +709,7 @@ mod tests {
         let response = gateway_mount(host())
             .oneshot(
                 Request::builder()
-                    .uri("/api/v1/vm/providers/fake/capabilities")
+                    .uri("/internal/v3/api/vm/providers/fake/capabilities")
                     .body(Body::empty())
                     .expect("valid request"),
             )
@@ -713,7 +719,7 @@ mod tests {
 
         let response = gateway_mount(host())
             .oneshot(request_with_context(
-                "/api/v1/vm/providers/fake/capabilities",
+                "/internal/v3/api/vm/providers/fake/capabilities",
                 "GET",
                 WebSubjectType::User,
                 &[PROVIDER_READ_PERMISSION],
@@ -734,7 +740,7 @@ mod tests {
     async fn capabilities_route_rejects_unbound_node_provider_pair() {
         let response = gateway_mount(host())
             .oneshot(request_with_context(
-                "/api/v1/vm/nodes/node-other/providers/fake/capabilities",
+                "/internal/v3/api/vm/nodes/node-other/providers/fake/capabilities",
                 "GET",
                 WebSubjectType::ApiKey,
                 &[PROVIDER_READ_PERMISSION],
@@ -762,7 +768,7 @@ mod tests {
         });
         let user_response = gateway_mount(host())
             .oneshot(request_with_context(
-                "/api/v1/vm/runtime/operations:execute",
+                "/internal/v3/api/vm/runtime/operations:execute",
                 "POST",
                 WebSubjectType::User,
                 &[RUNTIME_EXECUTE_PERMISSION],
@@ -774,7 +780,7 @@ mod tests {
 
         let service_response = gateway_mount(host())
             .oneshot(request_with_context(
-                "/api/v1/vm/runtime/operations:execute",
+                "/internal/v3/api/vm/runtime/operations:execute",
                 "POST",
                 WebSubjectType::ApiKey,
                 &[RUNTIME_EXECUTE_PERMISSION],
@@ -798,7 +804,7 @@ mod tests {
     async fn capability_read_rejects_a_user_without_permission_scope() {
         let response = gateway_mount(host())
             .oneshot(request_with_context(
-                "/api/v1/vm/providers/fake/capabilities",
+                "/internal/v3/api/vm/providers/fake/capabilities",
                 "GET",
                 WebSubjectType::User,
                 &[],

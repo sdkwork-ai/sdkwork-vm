@@ -45,6 +45,7 @@
     "layerRole": "backend-service",
     "publicExports": [
       "sdkwork_vm_workload_service::WorkloadExecutionService",
+      "sdkwork_vm_workload_service::WorkloadExecutionIdentity",
       "sdkwork_vm_workload_service::GuestWorkloadExecutor",
       "sdkwork_vm_workload_service::WorkloadExecutionRepository",
       "sdkwork_vm_workload_service::AuthorizedArtifactResolver",

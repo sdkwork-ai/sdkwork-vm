@@ -9,17 +9,22 @@ rust-version.workspace = true
 name = "sdkwork_api_vm_assembly"
 
 [dependencies]
+async-trait.workspace = true
 axum.workspace = true
+sdkwork-database-id.workspace = true
+sdkwork-vm-provider-docker.workspace = true
+sdkwork-vm-provider-libvirt.workspace = true
 sdkwork-vm-service-host.workspace = true
+sdkwork-vm-workload-repository-sqlx.workspace = true
 sdkwork-vm-workload-service.workspace = true
 sdkwork-routes-vm-internal-api.workspace = true
 sdkwork-web-bootstrap.workspace = true
 sdkwork-web-core.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
-async-trait.workspace = true
 sdkwork-compute-service.workspace = true
-tokio.workspace = true
 
 [lints]
 workspace = true

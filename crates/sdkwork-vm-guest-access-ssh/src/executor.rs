@@ -673,6 +673,7 @@ mod tests {
                 compute_node_id: "node-1".to_owned(),
                 provider_type: "libvirt".to_owned(),
                 compute_task_id: "task-1".to_owned(),
+                compute_create_operation_id: None,
                 operation_id: "operation-1".to_owned(),
                 idempotency_key: "idem-1".to_owned(),
                 fencing_generation: 1,

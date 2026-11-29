@@ -2,7 +2,8 @@ const state = {
   vmBaseUrl: localStorage.getItem("sdkwork.vm.vmBaseUrl") || "",
   computeBaseUrl: localStorage.getItem("sdkwork.vm.computeBaseUrl") || "",
   tenantId: localStorage.getItem("sdkwork.vm.tenantId") || "",
-  token: sessionStorage.getItem("sdkwork.vm.token") || "",
+  ingressToken: sessionStorage.getItem("sdkwork.vm.ingressToken") || "",
+  accessToken: sessionStorage.getItem("sdkwork.vm.accessToken") || sessionStorage.getItem("sdkwork.vm.token") || "",
   proxyEnabled: false,
 };
 
@@ -20,7 +21,8 @@ function setJson(id, value) {
 
 function headers() {
   const result = { Accept: "application/json" };
-  if (state.token.trim()) result.Authorization = `Bearer ${state.token.trim()}`;
+  if (state.ingressToken.trim()) result["X-SDKWork-Ingress-Token"] = state.ingressToken.trim();
+  if (state.accessToken.trim()) result["Access-Token"] = state.accessToken.trim();
   return result;
 }
 
@@ -54,12 +56,16 @@ function saveConnection() {
   state.vmBaseUrl = byId("vmBaseUrl").value.trim();
   state.computeBaseUrl = byId("computeBaseUrl").value.trim();
   state.tenantId = byId("tenantId").value.trim();
-  state.token = byId("token").value.trim();
+  state.ingressToken = byId("ingressToken").value.trim();
+  state.accessToken = byId("accessToken").value.trim();
   localStorage.setItem("sdkwork.vm.vmBaseUrl", state.vmBaseUrl);
   localStorage.setItem("sdkwork.vm.computeBaseUrl", state.computeBaseUrl);
   localStorage.setItem("sdkwork.vm.tenantId", state.tenantId);
-  if (state.token) sessionStorage.setItem("sdkwork.vm.token", state.token);
-  else sessionStorage.removeItem("sdkwork.vm.token");
+  if (state.ingressToken) sessionStorage.setItem("sdkwork.vm.ingressToken", state.ingressToken);
+  else sessionStorage.removeItem("sdkwork.vm.ingressToken");
+  if (state.accessToken) sessionStorage.setItem("sdkwork.vm.accessToken", state.accessToken);
+  else sessionStorage.removeItem("sdkwork.vm.accessToken");
+  sessionStorage.removeItem("sdkwork.vm.token");
   setMessage("连接配置已保存", "success");
 }
 
@@ -93,7 +99,7 @@ async function checkHealth() {
 async function loadProviders() {
   saveConnection();
   try {
-    const body = await request("vm", "/api/v1/vm/providers");
+    const body = await request("vm", "/internal/v3/api/vm/providers");
     const providers = body?.data || [];
     const rows = providers.map((provider) => `<tr><td>${escapeHtml(provider.providerType)}</td><td>${escapeHtml(provider.nodeId)}</td><td>${escapeHtml(provider.apiVersion)}</td><td><button class="text-button" data-node="${escapeHtml(provider.nodeId)}" data-provider="${escapeHtml(provider.providerType)}">查看能力</button></td></tr>`).join("");
     byId("providersBody").innerHTML = rows || `<tr><td colspan="4" class="empty">未返回已绑定 Provider</td></tr>`;
@@ -108,7 +114,7 @@ async function loadProviders() {
 
 async function loadCapabilities(nodeId, providerType) {
   try {
-    const body = await request("vm", `/api/v1/vm/nodes/${encodeURIComponent(nodeId)}/providers/${encodeURIComponent(providerType)}/capabilities`);
+    const body = await request("vm", `/internal/v3/api/vm/nodes/${encodeURIComponent(nodeId)}/providers/${encodeURIComponent(providerType)}/capabilities`);
     setJson("providerOutput", body);
   } catch (error) {
     setJson("providerOutput", { error: error.message });
@@ -209,7 +215,8 @@ async function boot() {
   byId("vmBaseUrl").readOnly = state.proxyEnabled;
   byId("computeBaseUrl").readOnly = state.proxyEnabled;
   byId("tenantId").value = state.tenantId;
-  byId("token").value = state.token;
+  byId("ingressToken").value = state.ingressToken;
+  byId("accessToken").value = state.accessToken;
   byId("saveConnection").addEventListener("click", saveConnection);
   byId("healthCheck").addEventListener("click", checkHealth);
   byId("refreshProviders").addEventListener("click", loadProviders);

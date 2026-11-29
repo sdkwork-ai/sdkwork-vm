@@ -73,7 +73,7 @@ async function proxyRequest(request, response, pathname, search) {
     return;
   }
   const allowedPath = service === "vm"
-    ? target.pathname.startsWith("/api/v1/vm/") || target.pathname === "/healthz"
+    ? target.pathname.startsWith("/internal/v3/api/vm/") || target.pathname === "/healthz"
     : target.pathname.startsWith("/internal/v3/api/compute/");
   if (!allowedPath) {
     response.writeHead(404).end();
@@ -81,7 +81,13 @@ async function proxyRequest(request, response, pathname, search) {
   }
 
   const headers = new Headers();
-  for (const name of ["accept", "authorization", "content-type"]) {
+  for (const name of [
+    "accept",
+    "authorization",
+    "content-type",
+    "x-sdkwork-ingress-token",
+    "access-token",
+  ]) {
     const value = request.headers[name];
     if (typeof value === "string") headers.set(name, value);
   }

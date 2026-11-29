@@ -177,6 +177,7 @@ fn request(
             compute_node_id: "compute-node-1".to_owned(),
             provider_type: "libvirt".to_owned(),
             compute_task_id: format!("task-{operation_id}"),
+            compute_create_operation_id: None,
             operation_id: operation_id.to_owned(),
             idempotency_key: format!("idempotency-{operation_id}"),
             fencing_generation,

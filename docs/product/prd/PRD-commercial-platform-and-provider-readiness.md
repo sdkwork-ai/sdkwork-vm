@@ -52,8 +52,8 @@ Deployments 的 App 是包含一个或多个平台交付目标的产品身份。
 
 | Provider 家族 | 代表产品/接口 | 目标阶段 | 当前发布状态 | 商业支持最小证据 |
 | --- | --- | --- | --- | --- |
-| Linux VM / Hypervisor | QEMU/KVM、libvirt | P0 | libvirt Provider 和 SSH/SFTP 静态站点 Guest executor 已实现；opt-in Guest integration test 存在但未运行，商业支持未验收 | Linux host 与已启动 Guest 的真实 create/inspect/start/stop/delete；Guest access、制品部署、health、rollback、恢复和升级兼容测试 |
-| 容器 Runtime | Docker Engine | P0 | Docker Provider 已实现；曾通过 Docker Engine 29.1.3 生命周期测试，默认测试为 opt-in；商业支持未验收 | 对声明的 Engine/API 版本运行真实生命周期、digest、并发/重试、隔离、健康和资源回收测试，并在发布 CI 中持续执行 |
+| Linux VM / Hypervisor | QEMU/KVM、libvirt | P0 | libvirt Provider 和 SSH/SFTP 静态站点 Guest executor 已实现；Ubuntu 22.04 WSL 的真实 `qemu:///system` define/inspect/delete 测试已通过；未启动 Guest，Guest integration 与商业支持未验收 | Linux host 与已启动 Guest 的真实 create/inspect/start/stop/delete；Guest access、制品部署、health、rollback、恢复和升级兼容测试 |
+| 容器 Runtime | Docker Engine | P0 | Docker Provider 已实现；Docker Engine 29.1.3 对 digest 固定 BusyBox 的真实 create/inspect/start/stop/restart/delete 测试已通过；默认测试为 opt-in，商业支持未验收 | 对声明的 Engine/API 版本运行真实生命周期、digest、并发/重试、隔离、健康和资源回收测试，并在发布 CI 中持续执行 |
 | 容器 Runtime | containerd / CRI | P1 | 规划，未支持 | 真实 CRI/containerd 版本、snapshotter、镜像/权限、状态和失败恢复矩阵 |
 | MicroVM | Firecracker | P1/P3 | 规划，未支持 | KVM 与 jailer 真实隔离、安全负测、启动/停止、快照限制、宿主故障和资源释放证据 |
 | 安全容器 | Kata Containers、gVisor | P1/P3 | 规划，未支持 | 按确切 RuntimeClass/kernel/profile 测试 capability、安全边界、资源限制、日志和故障恢复 |
@@ -74,7 +74,7 @@ Deployments 的 App 是包含一个或多个平台交付目标的产品身份。
 
 调度算法、资源池和配额策略由 Compute 决定。VM 提供每个 Provider/Node 可验证的 runtime type/version、OS/CPU architecture、虚拟化能力、资源总量和可用性观察值。Compute 基于租户/project 权限、请求规格、配额、节点池余量、地域/可用区、架构、GPU、隔离等级和策略选择节点并创建 Allocation。VM 不实现第二个 Scheduler、资源目录或配额算法。
 
-当前 Compute 合同已包含 tenant/project 级实例数、vCPU、内存和磁盘配额，并在容量分配事务内原子校验。当前版本尚未建立独立 resource-pool 实体，因此没有 pool-specific quota 或池管理能力；不能把 node eligibility 过滤表述为完整资源池实现。VM pins Compute commit `1854e8f82935f62c571db75f2c35228c220a34c0`，pool entity、pool membership、跨池调度策略及 pool quota 仍需后续 Compute 设计与验收。
+当前 Compute 合同已包含 tenant/project 级实例数、vCPU、内存和磁盘配额，并在容量分配事务内原子校验。Compute 另已发布只允许租户匹配 service principal 查阅 task 的授权 API、核验当前实例状态和原始 subject/project 的 Guest target 授权 API，并提供调用 VM runtime API 的 durable worker。Compute 已发布 `compute.workload.authorize` 的 federated IAM module manifest，但 IAM 目录物化、VM service-account role 和租户应用 `accessPermissions` 仍需部署配置。当前版本尚未建立独立 resource-pool 实体，因此没有 pool-specific quota 或池管理能力；不能把 node eligibility 过滤表述为完整资源池实现。VM pins Compute commit `99952f7665f5de504cef1f9396aade3422ec4c4b`，pool entity、pool membership、跨池调度策略及 pool quota 仍需后续 Compute 设计与验收。VM 的生产 task-authorizer HTTP client 已实现，artifact/Guest production resolver 与完整 App rollout 闭环仍待上游契约和验收。
 
 Console/Operator API 必须在有权限的前提下展示来自 Compute 的池/节点/配额/Allocation/任务状态，以及来自 VM 的 Provider 连通性、能力、观察时间和健康信号；每个字段标明权威来源与最近成功同步时间。跨系统同步失败应保留原来源、年龄和错误，不能伪造刚刚刷新的成功状态。
 

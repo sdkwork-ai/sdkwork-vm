@@ -3,7 +3,10 @@
 mod bootstrap;
 mod generated;
 
-pub use bootstrap::{ApiAssembly, ApiAssemblyContext, assemble_api_router, web_module};
+pub use bootstrap::{
+    ApiAssembly, ApiAssemblyContext, ProductionRuntimeConfig, RuntimeProviderConfig,
+    assemble_api_router, web_module,
+};
 
 /// Number of routes published by the generated assembly inventory.
 #[must_use]

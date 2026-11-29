@@ -24,20 +24,26 @@ authenticated HTTP paths, handlers, route manifest, response mapping, and
 delegation to that service. The `sdkwork-api-vm-assembly` crate mounts the
 route router and builds the complete route/OpenAPI/readiness contribution.
 The `sdkwork-api-vm-standalone-gateway` crate applies the SDKWORK Web
-Framework and owns the listener lifecycle. The standalone binary currently
-fails closed and starts no listener until production Compute authorization,
-artifact delegation, Guest target/secret resolution, and provider composition
-are available.
+Framework and owns the listener lifecycle. The standalone binary composes
+production IAM audience validation, Compute task authorization, configured
+node-bound Providers, PostgreSQL workload evidence/readiness, and graceful
+listener shutdown. Guest execution remains fail-closed as unsupported until
+the production Deployments/Drive artifact resolver and an approved Guest
+target/secret profile are available.
 
-The host's `CallerAuthenticator` port returns tenant/subject/project scope
-after IAM authorizes the caller. The required `ComputeOperationAuthorizer`
-resolves the active task and target against Compute before a runtime or
-workload mutation is dispatched. The host does not infer scope from request
-body fields or provider labels, and it does not persist upstream resource or
-rollout records.
+The route handlers consume `RequirePrincipal` and `WebRequestContext` from the
+Web Framework. Their declared permission scopes authorize inventory reads and
+machine-principal runtime commands before the service host is invoked. The
+required `ComputeOperationAuthorizer` resolves the active task and target
+against Compute before a runtime or workload mutation is dispatched. Runtime
+commands require the current running task lease. Guest commands require the
+original Compute Create operation plus authorization of the current active
+instance and its subject/project scope. The host
+does not parse credentials or infer scope from request body fields or provider
+labels, and it does not persist upstream resource or rollout records.
 
 Compute lifecycle execution enters through
-`POST /api/v1/vm/runtime/operations:execute`. Each service-host binding fixes
+`POST /internal/v3/api/vm/runtime/operations:execute`. Each service-host binding fixes
 one Compute node to one Provider implementation and constructs the
 `ComputeRuntimeProviderAdapter` for that pair. The route checks authenticated
 tenant, subject, and project scope before invoking the adapter. The adapter
@@ -62,25 +68,22 @@ Deployments artifact and Compute fencing generation. The SQLx repository now
 implements this port against the VM-owned PostgreSQL evidence table, using the
 shared approved ID generator and fencing CAS. Its real PostgreSQL concurrency
 and recovery evidence remains a release prerequisite. The workload service also
-publishes an `AuthorizedArtifactResolver` port and a digest-verification helper.
-The resolver implementation must authorize the Compute caller against the
-Deployments/Drive contract, bind reads to the tenant and Drive node, and return
-transient package bytes. The Docker provider now includes a pre-provisioned
+publishes an audience-bound delegation verifier and delegated artifact
+resolver port, plus an explicitly selected legacy resolver port. The verifier
+must validate a configured issuer signature against all claims and atomically
+reserve replay state. The resolver binds reads to the tenant and immutable
+Drive node version and returns transient package bytes. The opaque token is
+transient request input, omitted from serialized requests and SQL execution
+evidence, and redacted from Debug output. SSH and Docker production constructors
+require delegated access, while legacy resolver constructors are explicit.
+No production verifier or Drive resolver is composed yet. The Docker provider
+includes a pre-provisioned
 immutable-OCI Guest executor with ownership labels, digest verification,
 healthcheck enforcement, and fail-closed claim recovery. A production
 Deployments/Drive transport and libvirt Guest access remain release
 prerequisites. Artifact reads, Guest access, and health probes remain
 provider-host responsibilities. Expired claims return OutcomeUnknown and
 require provider reconciliation before retry.
-
-Artifact reads use the typed `ArtifactReadDelegation` contract. Its verifier
-port binds tenant, subject, project, Deployments identities, immutable Drive
-node version, package and manifest digests, Compute operation, exact audience,
-bounded expiry, replay id, and content length. A delegated resolver receives
-the verified claim and must stream only the pinned node version. VM rejects
-length or digest mismatches before Guest installation and keeps the package
-bytes transient. No Drive HTTP adapter is enabled until the upstream
-audience-bound delegation and replay contract is published and pinned.
 
 ## 5. API, SDK, And Data Ownership
 

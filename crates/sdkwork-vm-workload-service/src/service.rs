@@ -631,6 +631,7 @@ mod tests {
                 compute_node_id: "node-1".to_owned(),
                 provider_type: "docker".to_owned(),
                 compute_task_id: "task-1".to_owned(),
+                compute_create_operation_id: None,
                 operation_id: "operation-1".to_owned(),
                 idempotency_key: "idempotency-1".to_owned(),
                 fencing_generation: 2,
@@ -1030,8 +1031,14 @@ mod tests {
                 labels: BTreeMap::new(),
             }),
         };
-        let request = GuestWorkloadRequest::from_compute_operation(
+        let request = GuestWorkloadRequest::from_compute_operation_for_workload(
             &operation,
+            crate::WorkloadExecutionIdentity {
+                operation_id: "deployment-operation-1".to_owned(),
+                idempotency_key: "deployment-idempotency-1".to_owned(),
+                correlation_id: "deployment-correlation-1".to_owned(),
+                deadline_unix_ms: operation.context.deadline_unix_ms,
+            },
             WorkloadArtifact {
                 app_id: "app-1".to_owned(),
                 platform_target_id: "target-1".to_owned(),
@@ -1046,6 +1053,7 @@ mod tests {
             },
             "provider-instance-1".to_owned(),
             RollbackPolicy::OnFailure,
+            None,
         );
         assert_eq!(
             request
@@ -1058,6 +1066,18 @@ mod tests {
                 .as_ref()
                 .map(|value| value.context.fencing_generation),
             Ok(8)
+        );
+        assert_eq!(
+            request
+                .as_ref()
+                .map(|value| value.context.compute_create_operation_id()),
+            Ok("operation-1")
+        );
+        assert_eq!(
+            request
+                .as_ref()
+                .map(|value| value.context.operation_id.as_str()),
+            Ok("deployment-operation-1")
         );
         assert_eq!(
             request

@@ -30,14 +30,21 @@
       {"name": "vmInternalApiRoutes", "export": "sdkwork_routes_vm_internal_api::gateway_mount", "provider": "sdkwork-routes-vm-internal-api"},
       {"name": "vmServiceHost", "export": "sdkwork_vm_service_host::VmServiceHost", "provider": "sdkwork-vm-service-host"}
     ],
-    "runtimeEntrypoints": ["assemble_api_router", "web_module"],
+    "runtimeEntrypoints": [
+      "ApiAssemblyContext::from_production_runtime",
+      "assemble_api_router",
+      "web_module"
+    ],
     "routeManifest": "assembly-manifest.json",
     "sdkClients": [],
     "sdkDependencies": [],
     "dependencyApiExports": [],
     "dependencyApiSurfaces": [],
     "events": [],
-    "configKeys": []
+    "configKeys": [
+      "SDKWORK_VM_COMPUTE_API_URL",
+      "SDKWORK_VM_COMPUTE_TENANT_CREDENTIALS_FILE"
+    ]
   },
   "verification": {
     "commands": [

@@ -4,7 +4,7 @@
     "sdkwork-compute": {
       "path": "../sdkwork-compute",
       "remote": "https://github.com/sdkwork-ai/sdkwork-compute.git",
-      "commit": "1854e8f82935f62c571db75f2c35228c220a34c0"
+      "commit": "99952f7665f5de504cef1f9396aade3422ec4c4b"
     },
     "sdkwork-database": {
       "path": "../sdkwork-database",

@@ -4,10 +4,13 @@
 use std::sync::Arc;
 
 use axum::Router;
-use sdkwork_vm_service_host::VmServiceHost;
-use sdkwork_vm_workload_service::GuestWorkloadExecutor;
+use sdkwork_vm_service_host::{HttpComputeTaskAuthorizer, RuntimeProviderBinding, VmServiceHost};
+use sdkwork_vm_workload_service::{GuestWorkloadExecutor, WorkloadExecutionService};
 use sdkwork_web_bootstrap::{AlwaysReady, ApiAssemblyContribution, ReadinessCheck, WebModule};
 use sdkwork_web_core::DomainContextInjector;
+
+mod production_runtime;
+pub use production_runtime::{ProductionRuntimeConfig, RuntimeProviderConfig};
 
 /// The indivisible host-neutral contribution exported by this assembly.
 pub type ApiAssembly = ApiAssemblyContribution;
@@ -40,6 +43,34 @@ impl ApiAssemblyContext {
             domain_context_injectors: Vec::new(),
             readiness_check: Arc::new(AlwaysReady),
         }
+    }
+
+    /// Creates a production context from configured Compute HTTP authority.
+    ///
+    /// # Errors
+    ///
+    /// Returns a sanitized error when the remote Compute authority cannot be
+    /// configured from environment and mounted tenant credentials.
+    pub fn from_production_compute_authority<E: GuestWorkloadExecutor + 'static>(
+        workload_service: WorkloadExecutionService<E>,
+        providers: impl IntoIterator<Item = RuntimeProviderBinding>,
+    ) -> Result<Self, String> {
+        let compute_authorizer = Arc::new(HttpComputeTaskAuthorizer::from_env()?);
+        let service_host = Arc::new(
+            VmServiceHost::new(compute_authorizer, workload_service, providers)
+                .map_err(|_| "VM runtime service composition is invalid".to_owned())?,
+        );
+        Ok(Self::new(service_host))
+    }
+
+    /// Builds the production runtime, including Providers and VM-owned persistence.
+    ///
+    /// # Errors
+    ///
+    /// Returns a sanitized reason when database, Provider, Compute authorization,
+    /// or service-host configuration is unavailable.
+    pub async fn from_production_runtime(config: ProductionRuntimeConfig) -> Result<Self, String> {
+        production_runtime::from_config(config).await
     }
 }
 

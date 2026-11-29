@@ -119,9 +119,13 @@ pub struct ExecutionContext {
     pub provider_type: String,
     /// Compute-owned durable task identity.
     pub compute_task_id: String,
-    /// Stable operation identity reused for retries.
+    /// Compute Create operation used to authorize the current instance target.
+    /// Older stored requests omit this field and use `operation_id` for compatibility.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compute_create_operation_id: Option<String>,
+    /// Workload execution identity supplied by the Deployments dispatch.
     pub operation_id: String,
-    /// Stable idempotency key reused for task retries.
+    /// Workload idempotency key supplied by the Deployments dispatch.
     pub idempotency_key: String,
     /// Monotonically increasing Compute fencing generation.
     pub fencing_generation: i64,
@@ -148,6 +152,10 @@ impl ExecutionContext {
             || !valid_id(&self.compute_node_id)
             || !valid_id(&self.provider_type)
             || !valid_id(&self.compute_task_id)
+            || self
+                .compute_create_operation_id
+                .as_deref()
+                .is_some_and(|value| !valid_id(value))
             || !valid_id(&self.operation_id)
             || !valid_id(&self.idempotency_key)
             || self.fencing_generation < 0
@@ -157,6 +165,14 @@ impl ExecutionContext {
             return Err(WorkloadError::InvalidRequest);
         }
         Ok(())
+    }
+
+    /// Returns the Compute Create operation used for authoritative target authorization.
+    #[must_use]
+    pub fn compute_create_operation_id(&self) -> &str {
+        self.compute_create_operation_id
+            .as_deref()
+            .unwrap_or(&self.operation_id)
     }
 }
 
@@ -174,6 +190,7 @@ impl TryFrom<&sdkwork_compute_service::RuntimeOperationRequest> for ExecutionCon
             compute_node_id: request.node_id.clone(),
             provider_type: request.provider_type.clone(),
             compute_task_id: request.context.task_id.clone(),
+            compute_create_operation_id: Some(request.context.operation_id.clone()),
             operation_id: request.context.operation_id.clone(),
             idempotency_key: request.context.idempotency_key.clone(),
             fencing_generation: request.context.fencing_generation,
@@ -183,6 +200,19 @@ impl TryFrom<&sdkwork_compute_service::RuntimeOperationRequest> for ExecutionCon
         context.validate()?;
         Ok(context)
     }
+}
+
+/// Dispatch-owned identity for one independently retryable Guest workload operation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkloadExecutionIdentity {
+    /// Stable operation identity for one workload release attempt.
+    pub operation_id: String,
+    /// Idempotency identity supplied by Deployments for that attempt.
+    pub idempotency_key: String,
+    /// Correlation identity supplied by the dispatching control plane.
+    pub correlation_id: String,
+    /// Absolute execution deadline in Unix milliseconds.
+    pub deadline_unix_ms: i64,
 }
 
 /// Whether a failed execution should attempt guest cleanup.
@@ -276,6 +306,8 @@ impl GuestWorkloadRequest {
             || self.context.provider_type != original.context.provider_type
             || self.context.compute_task_id != original.context.compute_task_id
             || self.context.operation_id != original.context.operation_id
+            || self.context.compute_create_operation_id()
+                != original.context.compute_create_operation_id()
             || self.context.idempotency_key != original.context.idempotency_key
             || self.provider_instance_id != original.provider_instance_id
             || self.artifact != original.artifact
@@ -321,8 +353,54 @@ impl GuestWorkloadRequest {
         rollback_policy: RollbackPolicy,
         artifact_delegation: Option<crate::ArtifactReadDelegation>,
     ) -> Result<Self, WorkloadError> {
+        let context = ExecutionContext::try_from(operation)?;
+        Self::from_compute_operation_for_workload(
+            operation,
+            WorkloadExecutionIdentity {
+                operation_id: context.operation_id,
+                idempotency_key: context.idempotency_key,
+                correlation_id: context.correlation_id,
+                deadline_unix_ms: context.deadline_unix_ms,
+            },
+            artifact,
+            provider_instance_id,
+            rollback_policy,
+            artifact_delegation,
+        )
+    }
+
+    /// Creates a workload execution distinct from the Compute Create operation.
+    ///
+    /// Deployments supplies a unique operation and idempotency identity for each
+    /// release attempt. The request retains the original Compute Create
+    /// operation separately for current-instance authorization.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidRequest` for an invalid workload identity or package, or
+    /// `ArtifactUnavailable` when delegation does not bind to the workload.
+    pub fn from_compute_operation_for_workload(
+        operation: &sdkwork_compute_service::RuntimeOperationRequest,
+        workload_identity: WorkloadExecutionIdentity,
+        artifact: WorkloadArtifact,
+        provider_instance_id: String,
+        rollback_policy: RollbackPolicy,
+        artifact_delegation: Option<crate::ArtifactReadDelegation>,
+    ) -> Result<Self, WorkloadError> {
+        if !valid_id(&workload_identity.operation_id)
+            || !valid_id(&workload_identity.idempotency_key)
+            || !valid_id(&workload_identity.correlation_id)
+            || workload_identity.deadline_unix_ms <= 0
+        {
+            return Err(WorkloadError::InvalidRequest);
+        }
+        let mut context = ExecutionContext::try_from(operation)?;
+        context.operation_id = workload_identity.operation_id;
+        context.idempotency_key = workload_identity.idempotency_key;
+        context.correlation_id = workload_identity.correlation_id;
+        context.deadline_unix_ms = workload_identity.deadline_unix_ms;
         let request = Self {
-            context: ExecutionContext::try_from(operation)?,
+            context,
             artifact,
             artifact_delegation,
             provider_instance_id,

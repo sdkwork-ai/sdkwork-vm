@@ -39,10 +39,13 @@ Allocation, scheduler, quota, or durable Compute task master records.
    operation containing `instance_id`, `node_id`, `provider_type`,
    `provider_instance_id` when known, `task_id`, `operation_id`,
    `idempotency_key`, fencing generation, and an absolute deadline.
-4. VM validates that context and executes only the requested provider operation.
-   Create operations return a provider instance identity. Mutating operations
-   inspect after provider calls and return `OutcomeUnknown` when a timeout may
-   have crossed the provider boundary.
+4. VM authenticates Compute's internal ingress identity, queries the exact
+   persisted task through Compute's service-authorized task API, and checks
+   task ID, operation ID, full immutable request, running state and lease
+   expiry before executing the requested provider operation. Create operations
+   return a provider instance identity. Mutating operations inspect after
+   provider calls and return `OutcomeUnknown` when a timeout may have crossed
+   the provider boundary.
 5. Compute commits the observation with its task lease and fencing CAS, then
    reconciles desired and observed state. Deployments updates rollout status
    from its own task/event contract.
@@ -55,19 +58,33 @@ Allocation, scheduler, quota, or durable Compute task master records.
    not mark the application rollout or Compute task directly.
 
 Compute invokes runtime operations through the authenticated internal route
-`POST /api/v1/vm/runtime/operations:execute`. The process composition binds
-each Provider adapter to an explicit Compute `node_id` and `provider_type`.
-The route rejects a request when its authenticated tenant, subject, or project
-does not match the Compute context, or when the requested node/provider pair
-is not configured on that process.
+`POST /internal/v3/api/vm/runtime/operations:execute`. The process composition
+binds each Provider adapter to an explicit Compute `node_id` and
+`provider_type`. A service caller is matched to the persisted end-user request
+by Compute task identity. VM does not compare the service-account subject with
+the original end-user subject.
 
-IAM authentication is not resource-level Compute authorization. The service
-host requires a `ComputeOperationAuthorizer` for both runtime and Guest
-workload commands. It must resolve the active durable task and instance or
-allocation against Compute, check the task lease/fencing generation, and fail
-closed when Compute cannot be reached. The current Compute public task API and
-durable task model are not yet published, so no production authorizer is
-composed in this repository.
+IAM ingress authentication is not resource-level Compute authorization. The
+service host requires a `ComputeOperationAuthorizer` for both runtime and Guest
+workload commands. Compute now publishes the service-authorized lookup
+`GET /internal/v3/api/compute/runtime-tasks/{taskId}/operations/{operationId}`.
+It requires an ingress API key with `compute.runtime.authorize`, an IAM service
+account `Access-Token`, and a tenant match. It returns the exact persisted
+`RuntimeOperationTask`; mismatched task and operation identities return 404.
+VM's `HttpComputeTaskAuthorizer` calls this contract over HTTP and verifies the
+persisted request, task state, lease expiry, and target before dispatch. Guest
+commands additionally call the service-authorized Compute contract
+`POST /internal/v3/api/compute/runtime-tasks/{taskId}/operations/{operationId}/authorize-workload`
+with `compute.workload.authorize`. Compute verifies the successful Create
+observation, provider identity, fencing generation, current active instance,
+node binding, and deadline before returning `accepted`. This target check does
+not authorize package bytes. The immutable package still requires an
+audience-bound Deployments/Drive delegation. The standalone gateway now
+composes IAM audience validation, the Compute authorizer, configured
+node-bound Providers, and PostgreSQL workload evidence. Its Guest executor
+fails closed as unsupported until a production artifact resolver and Guest
+profile are configured. Compute's internal ingress does not trust
+`X-Tenant-Id`.
 
 ## 2.1 Compute provisioning and lifecycle state contract
 
@@ -117,20 +134,37 @@ health failure may transition the workload to rollback while the Compute
 instance remains active, or may trigger a Compute termination policy. That
 policy belongs to Deployments/Compute and cannot be inferred by VM.
 
-The pinned Compute commits `5d413a099499ba40979b09bcb422044f5a27ebc1` and
-`1854e8f82935f62c571db75f2c35228c220a34c0` publish authenticated provisioning
-and task lookup routes, atomic node placement, tenant/project aggregate quotas,
-durable task records, and lease/fencing workers. The PostgreSQL repository
-locks eligible nodes and serializes quota policy changes with provisioning.
-The authenticated route builder still has no runnable Compute service host,
-and the legacy `X-Tenant-Id` router remains diagnostic-only. The quota
-migration/backfill, concurrent reservation, and idempotent quota replay suite
-passed against PostgreSQL 18.3 in Ubuntu 22.04 WSL. The VM workload evidence
-repository also passed its PostgreSQL 18.3 claim/fencing suite, and the Docker
-Engine 29.1.3 lifecycle suite passed against a digest-pinned BusyBox image.
-VM therefore does not yet have a production network
-authorizer to the authoritative Compute task service, and full commercial
-scheduling support is not established.
+The VM workspace currently pins Compute at
+`99952f7665f5de504cef1f9396aade3422ec4c4b`. This revision includes the
+authenticated provisioning, service-authorized task lookup, durable runtime
+worker, atomic placement, aggregate quotas, lease/fencing workers, and
+service-authorized active Guest target authorization delivered by the current
+Compute history. The pinned revision adds
+service-authorized active Guest target authorization. Together, these changes publish
+authenticated provisioning, service-authorized task lookup, a durable VM
+runtime worker, atomic node placement, tenant/project aggregate quotas, task
+records, lease/fencing workers, and service-authorized active Guest target
+authorization bound to the original subject and project scope. The standalone Compute runtime worker validates its tenant credentials
+through IAM before claiming tasks, calls the canonical VM internal route, and
+commits results using Compute's task lease CAS. Timeouts and unknown outcomes
+are not blindly retried. The PostgreSQL repository locks eligible nodes and
+serializes quota policy changes with provisioning. The runnable Compute
+standalone gateway composes its Web Framework and PostgreSQL service. The
+legacy `X-Tenant-Id` router remains diagnostic-only. The quota migration,
+backfill, concurrent reservation, and idempotent quota replay suite passed
+against PostgreSQL 18.3 in Ubuntu 22.04 WSL. The VM workload evidence repository
+also passed its PostgreSQL 18.3 claim/fencing suite, and the Docker Engine
+29.1.3 lifecycle suite passed against a digest-pinned BusyBox image. VM's
+`HttpComputeTaskAuthorizer` calls the service-authorized task API before
+provider execution and the active-target authorization API before Guest
+execution. The IAM permission `compute.workload.authorize` must be granted to
+the VM service identity in deployment configuration. Compute publishes the
+permission in its federated IAM module manifest. IAM must materialize that
+permission in its module catalog, grant it to the VM service-account role, and
+include it in the tenant application's `accessPermissions`; the effective
+Access-Token scope is the intersection and there is no VM-side permission
+bypass.
+Full commercial scheduling support is not established.
 
 Compute currently owns tenant/project limits for instance count, vCPU, memory,
 and disk. It does not yet publish an independent resource-pool entity, pool
@@ -152,11 +186,18 @@ loop.
 - `tenant_id` is mandatory on every cross-service call. VM never infers it
   from provider configuration or a missing header.
 - `subject_id`, optional `project_id`, `correlation_id`, `task_id`,
-  `operation_id`, and `idempotency_key` are carried unchanged.
-- Retries reuse the original operation and idempotency identities. A retry may
-  advance the Compute fencing generation, but may not change the tenant,
-  target instance/node, provider instance, or immutable release/package
-  identity.
+  Compute Create `operation_id`, and Compute `idempotency_key` remain bound to
+  the original allocation task. Each Deployments workload dispatch supplies a
+  distinct workload `operation_id`, `idempotency_key`, `correlation_id`, and
+  deadline. Compute task authorization uses the original Create operation and
+  checks the original subject/project plus the current active instance. The
+  artifact delegation and VM execution evidence use the per-dispatch workload
+  operation identity.
+- Retries of one workload dispatch reuse its operation and idempotency
+  identities. A new release creates a new workload operation while retaining
+  the Compute Create identities. A retry may advance the Compute fencing
+  generation, but may not change the tenant, subject/project, target
+  instance/node, provider instance, or immutable release/package identity.
 - VM evidence repositories use tenant plus operation uniqueness and atomic
   claim leases. A stale completion token fails the fencing compare-and-swap.
 - An expired claim is never retried blindly. The provider/Guest is reconciled
@@ -248,22 +289,32 @@ task result using its lease and fencing compare-and-set.
 
 ### VM delegation contract
 
-The VM workload-service publishes a typed `ArtifactReadDelegation` contract
-and an `ArtifactReadDelegationVerifier` port. A delegation binds tenant,
+The VM workload-service accepts a typed `ArtifactReadDelegation` containing
+issuer identity, the signed opaque token, and its claims. A delegation binds tenant,
 subject, optional project, App/platform target/deployment/release/package,
-Drive node and immutable node version, package and manifest digests, Compute
-operation id, exact audience, issued/expiry timestamps, unique replay id, and
-content length. `ArtifactDelegationPolicy` enforces the configured audience,
+Drive node and immutable node version, package format and digests, Compute
+operation id, exact audience, issued/expiry timestamps, unique replay id,
+content length, and the digest-pinned OCI reference when applicable.
+`ArtifactDelegationPolicy` enforces the configured audience,
 clock-skew and lifetime bounds, and maximum content length. Local validation
 checks the exact Compute and Deployments identities before the verifier is
 called.
 
-The verifier is responsible for trusted issuer/signature validation and an
-atomic replay reservation. A `DelegatedArtifactResolver` receives the verified
+The verifier is responsible for resolving the issuer to configured signing
+material, verifying the signed token against all claims, and atomically
+reserving its replay id. A `DelegatedArtifactResolver` receives the verified
 delegation and must stream only the pinned node version under the delegated
 length bound. `resolve_delegated_and_verify` rejects length, package digest, or
 manifest digest mismatches before Guest installation. All upstream access and
 authorization failures map to sanitized `ArtifactUnavailable` evidence.
+
+The token and delegation are transient request input. Serialization omits the
+entire delegation field, so SQL execution `request_json` and serialized
+structured logs do not persist it. Custom Debug output redacts the opaque
+token. SSH and Docker standard executor constructors require the delegated
+verifier and resolver. Pre-delegation resolver constructors are explicitly
+named `new_legacy` or `from_client_legacy` and reject requests that include a
+delegation.
 
 This is a VM-side port and does not claim a Drive implementation. No HTTP
 resolver is enabled until Deployments and Drive publish the issuer, audience,

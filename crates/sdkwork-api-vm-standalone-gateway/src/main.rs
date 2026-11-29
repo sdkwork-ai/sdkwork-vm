@@ -1,9 +1,4 @@
-//! Standalone gateway process entrypoint.
-//!
-//! A VM provider/workload host is deployment-specific and must be composed by
-//! the runtime launcher before this gateway can serve requests.  Starting this
-//! binary without that composition fails closed instead of exposing an empty
-//! or unauthenticated API surface.
+//! Standalone SDKWORK VM gateway process entrypoint.
 
 use std::process::ExitCode;
 
@@ -15,8 +10,12 @@ async fn main() -> ExitCode {
                 .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
         )
         .init();
-    tracing::error!(
-        "sdkwork-api-vm-standalone-gateway requires a composed VM service host; no listener was started"
-    );
-    ExitCode::FAILURE
+
+    match sdkwork_api_vm_standalone_gateway::run_from_env().await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(reason) => {
+            tracing::error!(reason, "SDKWORK VM standalone gateway stopped");
+            ExitCode::FAILURE
+        }
+    }
 }

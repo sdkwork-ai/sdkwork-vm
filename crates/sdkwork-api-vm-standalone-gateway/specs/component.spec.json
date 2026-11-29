@@ -16,25 +16,28 @@
     "manifests": ["Cargo.toml", "specs/component.spec.json"]
   },
   "integration": {
-    "runtimeStatus": "fail-closed",
-    "listenerStarted": false,
+    "runtimeStatus": "configured-production-composition",
+    "listenerStarted": true,
     "limitations": [
-      "Production Compute task authorization, artifact delegation, Guest target and secret resolution, and provider configuration are not composed by the standalone binary."
+      "Guest workload requests return Unsupported until the authorized Deployments and Drive artifact resolver and a supported Linux Guest target resolver are configured."
     ]
   },
   "canonicalSpecs": [
     {"file": "API_ASSEMBLY_SPEC.md", "path": "../../../sdkwork-specs/API_ASSEMBLY_SPEC.md", "purpose": "Complete contribution composition."},
     {"file": "APPLICATION_GATEWAY_SPEC.md", "path": "../../../sdkwork-specs/APPLICATION_GATEWAY_SPEC.md", "purpose": "Standalone listener and host lifecycle."},
     {"file": "APP_RUNTIME_TOPOLOGY_SPEC.md", "path": "../../../sdkwork-specs/APP_RUNTIME_TOPOLOGY_SPEC.md", "purpose": "Deployment profile topology."},
+    {"file": "CONFIG_SPEC.md", "path": "../../../sdkwork-specs/CONFIG_SPEC.md", "purpose": "Typed private runtime configuration."},
+    {"file": "ENVIRONMENT_SPEC.md", "path": "../../../sdkwork-specs/ENVIRONMENT_SPEC.md", "purpose": "Environment and secret configuration."},
+    {"file": "SECURITY_SPEC.md", "path": "../../../sdkwork-specs/SECURITY_SPEC.md", "purpose": "Authentication, authorization, and secret handling."},
     {"file": "WEB_FRAMEWORK_SPEC.md", "path": "../../../sdkwork-specs/WEB_FRAMEWORK_SPEC.md", "purpose": "Single Web Framework pipeline."},
     {"file": "RUST_CODE_SPEC.md", "path": "../../../sdkwork-specs/RUST_CODE_SPEC.md", "purpose": "Rust gateway structure."},
     {"file": "TEST_SPEC.md", "path": "../../../sdkwork-specs/TEST_SPEC.md", "purpose": "Gateway verification."}
   ],
   "contracts": {
     "layerRole": "runtime-gateway",
-    "publicExports": ["build_router"],
+    "publicExports": ["build_router", "run_from_env", "install_crypto_provider"],
     "providedPorts": [{"name": "standaloneGatewayRouter", "export": "build_router"}],
-    "requiredPorts": [{"name": "applicationApiAssembly", "export": "sdkwork_api_vm_assembly::assemble_api_router", "provider": "sdkwork-api-vm-assembly"}],
+    "requiredPorts": [{"name": "applicationApiAssembly", "export": "sdkwork_api_vm_assembly::ApiAssemblyContext::from_production_runtime", "provider": "sdkwork-api-vm-assembly"}],
     "runtimeEntrypoints": ["sdkwork-api-vm-standalone-gateway"],
     "routeManifest": null,
     "sdkClients": [],
@@ -42,11 +45,29 @@
     "dependencyApiExports": [],
     "dependencyApiSurfaces": [],
     "events": [],
-    "configKeys": []
+    "configKeys": [
+      "SDKWORK_ENVIRONMENT",
+      "SDKWORK_DEPLOYMENT_PROFILE",
+      "SDKWORK_VM_SERVICE_BIND",
+      "SDKWORK_VM_SERVICE_TRUSTED_TLS_INGRESS",
+      "SDKWORK_DATABASE_URL",
+      "SDKWORK_VM_WORKLOAD_DATABASE_URL",
+      "SDKWORK_VM_DATABASE_MAX_CONNECTIONS",
+      "SDKWORK_VM_ID_NODE_ID",
+      "SDKWORK_VM_COMPUTE_API_URL",
+      "SDKWORK_VM_COMPUTE_TENANT_CREDENTIALS_FILE",
+      "SDKWORK_VM_DOCKER_NODE_ID",
+      "SDKWORK_VM_LIBVIRT_NODE_ID",
+      "SDKWORK_VM_LIBVIRT_CONNECTION_URI",
+      "SDKWORK_VM_LIBVIRT_IMAGE_DIR",
+      "SDKWORK_VM_LIBVIRT_DISK_DIR",
+      "SDKWORK_VM_LIBVIRT_EMULATOR_PATH"
+    ]
   },
   "verification": {
     "commands": [
       "cargo test -p sdkwork-api-vm-standalone-gateway",
+      "cargo clippy -p sdkwork-api-vm-standalone-gateway --all-targets -- -D warnings",
       "node ../sdkwork-specs/tools/check-api-assembly-integration-closure.mjs --root . --strict-standalone-hosting",
       "pnpm run api:assembly:validate"
     ]

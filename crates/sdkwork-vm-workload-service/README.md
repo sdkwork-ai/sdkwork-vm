@@ -56,6 +56,11 @@ The service requires a shared WorkloadExecutionRepository. Repository
 implementations must atomically claim by tenant and operation identity, bind
 the immutable release and Compute fencing generation, enforce a finite claim
 expiry, reject stale completion tokens, and return terminal evidence on retry.
+Each dispatch must use its own `WorkloadExecutionIdentity` for operation,
+idempotency, correlation, and deadline. The context separately retains the
+original Compute Create task and operation used to authorize the currently
+active instance. This permits multiple immutable releases to be deployed to
+one Compute instance without reusing the Create task's idempotency identity.
 An expired claim returns `OutcomeUnknown` from the normal execution path. A
 worker that owns the provider adapter can call `recover_expired`, which first
 requires a provider reconciliation result of `SafeToRetry`, then atomically

@@ -16,10 +16,12 @@ Read `agent.app.config.json` for application identity and release metadata. Read
 
 The VM-owned sdkwork-vm-workload-service is the execution boundary for an
 immutable Deployments release inside a Compute-selected instance. It accepts
-Compute tenant, subject, project, task, operation, idempotency, deadline, and
-fencing context, and returns install/start/health/rollback evidence. A concrete
-executor must resolve and verify package bytes through an authorized source and
-must not create an App rollout or Compute task record.
+Compute tenant, subject, project, task, the original Compute Create operation,
+and fencing context together with a distinct Deployments workload operation,
+idempotency key, deadline, and correlation. It returns
+install/start/health/rollback evidence. A concrete executor must resolve and
+verify package bytes through an authorized source and must not create an App
+rollout or Compute task record.
 
 Cross-repository execution is ordered and authoritative. Deployments publishes
 the dispatchable App release target, Compute authorizes quota and placement and
@@ -32,7 +34,12 @@ VM never performs cross-repository SQL and never infers tenant scope from a
 Provider configuration, resource label, or missing transport header.
 The VM service host binds each configured Provider implementation to an
 explicit Compute node before exposing runtime operation execution. Do not route
-an operation using only its caller-supplied provider type or endpoint.
+an operation using only its caller-supplied provider type or endpoint. Guest
+execution must call Compute's service-authorized active-target contract using
+the original Create task and operation, and Compute must verify current
+instance state, node/provider identity, fencing, deadline, and original
+subject/project scope before VM dispatches a workload. IAM permission
+`compute.workload.authorize` must be granted to the VM service identity.
 Before mutating a Provider or Guest, the service host must call an injected
 ComputeOperationAuthorizer that resolves the active Compute task and target
 through Compute's authority. Tenant/subject/project equality is necessary but
@@ -46,7 +53,7 @@ is not resource-level task authorization.
 - `docs/` follows the SDKWORK documentation Canon.
 - `specs/` contains repository and component contracts, not copies of global standards.
 - `apps/` owns architecture-qualified browser surfaces. `crates/` owns Rust modules.
-- `crates/sdkwork-vm-service-host/` composes authentication, Compute authorization, provider bindings, and workload execution as a runtime service. `crates/sdkwork-routes-vm-internal-api/` owns HTTP paths, handlers, response mapping, and the route manifest. `crates/sdkwork-api-vm-assembly/` composes the executable route mount and its contract, while `crates/sdkwork-api-vm-standalone-gateway/` owns Web Framework and listener lifecycle. The standalone binary remains fail-closed until production runtime dependencies are composed.
+- `crates/sdkwork-vm-service-host/` composes authentication, Compute authorization, provider bindings, and workload execution as a runtime service. `crates/sdkwork-routes-vm-internal-api/` owns HTTP paths, handlers, response mapping, and the route manifest. `crates/sdkwork-api-vm-assembly/` composes the executable route mount and production runtime graph, while `crates/sdkwork-api-vm-standalone-gateway/` owns Web Framework and listener lifecycle. The standalone binary fails closed when required database, Compute credentials, Provider bindings, or IAM configuration is absent.
 - `apis/` owns API authorities. Generated SDK output under `sdks/` is generator-owned.
 - `etc/` contains deployable runtime profiles. Secrets and environment-specific credentials are external.
 

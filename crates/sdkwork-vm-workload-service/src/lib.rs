@@ -14,8 +14,8 @@ pub use artifact::{
 pub use error::WorkloadError;
 pub use model::{
     ExecutionClaim, ExecutionClaimToken, ExecutionContext, ExecutionStep, GuestWorkloadRequest,
-    RollbackPolicy, WorkloadArtifact, WorkloadArtifactFormat, WorkloadExecutionPhase,
-    WorkloadExecutionRecord, WorkloadExecutionResult, WorkloadExecutionState, WorkloadHandle,
-    WorkloadReconciliationOutcome,
+    RollbackPolicy, WorkloadArtifact, WorkloadArtifactFormat, WorkloadExecutionIdentity,
+    WorkloadExecutionPhase, WorkloadExecutionRecord, WorkloadExecutionResult,
+    WorkloadExecutionState, WorkloadHandle, WorkloadReconciliationOutcome,
 };
 pub use service::{GuestWorkloadExecutor, WorkloadExecutionRepository, WorkloadExecutionService};

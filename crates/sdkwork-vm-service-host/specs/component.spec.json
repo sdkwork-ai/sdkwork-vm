@@ -44,6 +44,8 @@
       "sdkwork_vm_service_host::CallerPrincipalType",
       "sdkwork_vm_service_host::RuntimeProviderBinding",
       "sdkwork_vm_service_host::ComputeOperationAuthorizer",
+      "sdkwork_vm_service_host::HttpComputeTaskAuthorizer",
+      "sdkwork_vm_service_host::ComputeServiceCredentials",
       "sdkwork_vm_service_host::ProviderInventoryItem",
       "sdkwork_vm_service_host::HostError"
     ],
@@ -71,7 +73,7 @@
       },
       {
         "name": "computeOperationAuthorizer",
-        "export": "sdkwork_vm_service_host::ComputeOperationAuthorizer",
+        "export": "sdkwork_vm_service_host::HttpComputeTaskAuthorizer",
         "provider": "sdkwork-compute-public-task-authority"
       }
     ],
@@ -81,7 +83,10 @@
     "sdkClients": [],
     "dependencyApiExports": [],
     "events": [],
-    "configKeys": []
+    "configKeys": [
+      "SDKWORK_VM_COMPUTE_API_URL",
+      "SDKWORK_VM_COMPUTE_TENANT_CREDENTIALS_FILE"
+    ]
   },
   "verification": {
     "commands": ["cargo test -p sdkwork-vm-service-host"]

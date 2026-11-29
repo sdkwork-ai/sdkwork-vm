@@ -18,7 +18,8 @@
         <div class="field"><label id="connection-title" for="vmBaseUrl">VM 服务地址</label><input id="vmBaseUrl" type="url" autocomplete="url"></div>
         <div class="field"><label for="computeBaseUrl">Compute 服务地址</label><input id="computeBaseUrl" type="url" autocomplete="url"></div>
         <div class="field"><label for="tenantId">租户 ID</label><input id="tenantId" autocomplete="organization" required></div>
-        <div class="field"><label for="token">Bearer Token</label><input id="token" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="ingressToken">Ingress Token</label><input id="ingressToken" type="password" autocomplete="off" required></div>
+        <div class="field"><label for="accessToken">Access Token</label><input id="accessToken" type="password" autocomplete="current-password" required></div>
         <button id="saveConnection" class="button" type="button">保存连接</button>
       </section>
       <section class="panel" style="margin-top:18px" aria-labelledby="health-title"><div class="panel-head"><h2 id="health-title">运行状态</h2><span class="note">健康探针不替代 IAM 或 Compute 资源授权</span></div><p id="healthValue" class="health-value">尚未执行检查</p></section>

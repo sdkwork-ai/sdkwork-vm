@@ -38,6 +38,7 @@ sdkwork-vm-provider-docker = { path = "crates/sdkwork-vm-provider-docker" }
 sdkwork-vm-provider-libvirt = { path = "crates/sdkwork-vm-provider-libvirt" }
 sdkwork-vm-compute-adapter = { path = "crates/sdkwork-vm-compute-adapter" }
 sdkwork-vm-workload-service = { path = "crates/sdkwork-vm-workload-service" }
+sdkwork-vm-workload-repository-sqlx = { path = "crates/sdkwork-vm-workload-repository-sqlx" }
 sdkwork-vm-service-host = { path = "crates/sdkwork-vm-service-host" }
 sdkwork-routes-vm-internal-api = { path = "crates/sdkwork-routes-vm-internal-api" }
 sdkwork-api-vm-assembly = { path = "crates/sdkwork-api-vm-assembly" }
@@ -53,6 +54,7 @@ thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "process", "io-util"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "json"] }
 tracing = { version = "0.1", features = ["attributes"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 tower = "0.5"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

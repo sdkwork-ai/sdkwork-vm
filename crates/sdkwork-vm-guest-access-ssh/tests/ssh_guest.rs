@@ -126,6 +126,7 @@ fn execution_context(target: &SshGuestTarget, suffix: &str) -> Result<ExecutionC
         compute_node_id: target.compute_node_id.clone(),
         provider_type: "libvirt".to_owned(),
         compute_task_id: format!("ssh-it-task-{suffix}"),
+        compute_create_operation_id: None,
         operation_id: format!("ssh-it-operation-{suffix}"),
         idempotency_key: format!("ssh-it-idempotency-{suffix}"),
         fencing_generation: 1,

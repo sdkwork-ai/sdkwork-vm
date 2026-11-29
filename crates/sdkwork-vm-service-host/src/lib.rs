@@ -4,6 +4,10 @@
 //! sdkwork-routes-vm-internal-api. This crate binds Compute authorization,
 //! VM providers, and guest workload execution behind transport-neutral methods.
 
+mod compute_http_authorizer;
+
+pub use compute_http_authorizer::{ComputeServiceCredentials, HttpComputeTaskAuthorizer};
+
 use sdkwork_compute_service::{
     RuntimeOperationObservation, RuntimeOperationProvider, RuntimeOperationRequest,
     RuntimeProviderError,
@@ -147,29 +151,31 @@ impl ComputeOperationAuthorizer for ComputeTaskAuthorizer {
             &request.context.subject_id,
             request.context.project_id.as_ref(),
         )?;
-        let task = self
+        let target = sdkwork_compute_service::RuntimeWorkloadAuthorizationRequest {
+            subject_id: request.context.subject_id.clone(),
+            project_id: request.context.project_id.clone(),
+            instance_id: request.context.compute_instance_id.clone(),
+            node_id: request.context.compute_node_id.clone(),
+            provider_type: request.context.provider_type.clone(),
+            provider_instance_id: request.provider_instance_id.clone(),
+            fencing_generation: request.context.fencing_generation,
+            deadline_unix_ms: request.context.deadline_unix_ms,
+        };
+        if self
             .compute
-            .get_runtime_operation(&caller.tenant_id, &request.context.operation_id)
+            .authorize_runtime_workload(
+                &caller.tenant_id,
+                &request.context.compute_task_id,
+                request.context.compute_create_operation_id(),
+                &target,
+            )
             .await
             .map_err(|_| ComputeAuthorizationError::Unavailable)?
-            .ok_or(ComputeAuthorizationError::Denied)?;
-        let observation = task.observation.as_ref();
-        let sdkwork_compute_service::RuntimeOperation::Create(_) = &task.request.operation else {
-            return Err(ComputeAuthorizationError::Denied);
-        };
-        if task.state != sdkwork_compute_service::RuntimeOperationTaskState::Succeeded
-            || task.request.context != compute_context(&request.context)
-            || task.request.instance_id != request.context.compute_instance_id
-            || task.request.node_id != request.context.compute_node_id
-            || task.request.provider_type != request.context.provider_type
-            || observation.is_none_or(|value| {
-                value.provider_instance_id.as_deref() != Some(request.provider_instance_id.as_str())
-                    || value.fencing_generation != request.context.fencing_generation
-            })
         {
-            return Err(ComputeAuthorizationError::Denied);
+            Ok(())
+        } else {
+            Err(ComputeAuthorizationError::Denied)
         }
-        Ok(())
     }
 }
 
@@ -189,22 +195,6 @@ fn verify_caller_scope(
         return Err(ComputeAuthorizationError::Denied);
     }
     Ok(())
-}
-
-fn compute_context(
-    context: &sdkwork_vm_workload_service::ExecutionContext,
-) -> sdkwork_compute_service::RuntimeOperationContext {
-    sdkwork_compute_service::RuntimeOperationContext {
-        tenant_id: context.tenant_id.clone(),
-        subject_id: context.subject_id.clone(),
-        project_id: context.project_id.clone(),
-        correlation_id: context.correlation_id.clone(),
-        task_id: context.compute_task_id.clone(),
-        operation_id: context.operation_id.clone(),
-        idempotency_key: context.idempotency_key.clone(),
-        fencing_generation: context.fencing_generation,
-        deadline_unix_ms: context.deadline_unix_ms,
-    }
 }
 
 fn unix_time_millis() -> i64 {
@@ -540,12 +530,46 @@ mod tests {
         }
     }
 
+    async fn store_provisioning_instance(
+        repository: &InMemoryComputeRepository,
+        request: &RuntimeOperationRequest,
+    ) {
+        repository
+            .upsert_instance(sdkwork_compute_service::ComputeInstance {
+                tenant_id: request.context.tenant_id.clone(),
+                instance_id: request.instance_id.clone(),
+                owned_by: request.context.subject_id.clone(),
+                purpose: "test".to_owned(),
+                offering_id: None,
+                node_id: Some(request.node_id.clone()),
+                project_id: request.context.project_id.clone(),
+                vcpu: 1,
+                memory_mb: 64,
+                disk_mb: 0,
+                assurance_level: "test".to_owned(),
+                state: "provisioning".to_owned(),
+                expires_at: None,
+                renewed_until: None,
+                endpoints: Vec::new(),
+                metrics: serde_json::Value::Null,
+                workspace_ref: None,
+                last_failure: None,
+                version: 1,
+                created_at: "2026-11-29T00:00:00Z".to_owned(),
+                updated_at: "2026-11-29T00:00:00Z".to_owned(),
+                deleted_at: None,
+            })
+            .await
+            .expect("Compute test instance is stored");
+    }
+
     #[tokio::test]
     async fn task_authorizer_requires_current_compute_lease_and_successful_create() {
         let repository = std::sync::Arc::new(InMemoryComputeRepository::new());
         let repository_port: std::sync::Arc<dyn ComputeRepository> = repository.clone();
         let compute = std::sync::Arc::new(ComputeService::new(repository_port));
         let request = operation_request();
+        store_provisioning_instance(&repository, &request).await;
         compute
             .enqueue_runtime_operation(request.clone())
             .await
@@ -610,11 +634,18 @@ mod tests {
             digest_sha256: "b".repeat(64),
             manifest_sha256: None,
         };
-        let workload = GuestWorkloadRequest::from_compute_operation(
+        let workload = GuestWorkloadRequest::from_compute_operation_for_workload(
             &request,
+            sdkwork_vm_workload_service::WorkloadExecutionIdentity {
+                operation_id: "deployment-operation-1".to_owned(),
+                idempotency_key: "deployment-idempotency-1".to_owned(),
+                correlation_id: "deployment-trace-1".to_owned(),
+                deadline_unix_ms: request.context.deadline_unix_ms,
+            },
             artifact,
             "provider-1".to_owned(),
             RollbackPolicy::Never,
+            None,
         )
         .expect("workload request preserves Compute context");
         assert_eq!(
