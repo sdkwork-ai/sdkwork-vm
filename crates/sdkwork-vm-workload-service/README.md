@@ -28,6 +28,21 @@ failures are intentionally represented by the sanitized `ArtifactUnavailable`
 error. Digest mismatches return `ArtifactIntegrityFailure` and must prevent
 guest installation.
 
+Production artifact transport must use the typed `ArtifactReadDelegation`,
+`ArtifactReadDelegationVerifier`, and `DelegatedArtifactResolver` contracts.
+The delegation binds tenant, subject, project, Deployments App/release/package,
+immutable Drive node version, package and manifest digests, Compute operation,
+exact audience, bounded lifetime, replay id, and content length. The verifier
+must validate the trusted issuer and atomically reserve the replay id before a
+resolver is called. `resolve_delegated_and_verify` then checks the returned
+length and immutable digests before guest installation.
+
+No production Drive delegation contract is currently published. Until the
+upstream issuer and Drive audience-bound read endpoint are pinned, VM must
+leave these ports unconfigured and return `ArtifactUnavailable`; an ingress
+token, a mutable node endpoint, or a caller-supplied tenant header is not an
+implementation of this contract.
+
 The service requires a shared WorkloadExecutionRepository. Repository
 implementations must atomically claim by tenant and operation identity, bind
 the immutable release and Compute fencing generation, enforce a finite claim

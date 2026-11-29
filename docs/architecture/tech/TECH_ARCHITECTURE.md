@@ -64,6 +64,15 @@ prerequisites. Artifact reads, Guest access, and health probes remain
 provider-host responsibilities. Expired claims return OutcomeUnknown and
 require provider reconciliation before retry.
 
+Artifact reads use the typed `ArtifactReadDelegation` contract. Its verifier
+port binds tenant, subject, project, Deployments identities, immutable Drive
+node version, package and manifest digests, Compute operation, exact audience,
+bounded expiry, replay id, and content length. A delegated resolver receives
+the verified claim and must stream only the pinned node version. VM rejects
+length or digest mismatches before Guest installation and keeps the package
+bytes transient. No Drive HTTP adapter is enabled until the upstream
+audience-bound delegation and replay contract is published and pinned.
+
 ## 5. API, SDK, And Data Ownership
 
 SDKWORK Compute owns the canonical compute node, compute instance, and allocation API and data records. SDKWORK VM must not publish a second master CRUD API or database table for those records. Cross-repository execution must use the public Compute contract and preserve tenant, project, caller identity, idempotency, and audit context. The Compute provider integration contract and complete end-to-end flow remain release prerequisites.

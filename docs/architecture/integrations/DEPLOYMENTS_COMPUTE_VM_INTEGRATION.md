@@ -241,6 +241,31 @@ observation callback is a separate missing contract. It must be exposed as an
 authenticated internal RPC, invoked by Compute only after Compute commits its
 task result using its lease and fencing compare-and-set.
 
+### VM delegation contract
+
+The VM workload-service publishes a typed `ArtifactReadDelegation` contract
+and an `ArtifactReadDelegationVerifier` port. A delegation binds tenant,
+subject, optional project, App/platform target/deployment/release/package,
+Drive node and immutable node version, package and manifest digests, Compute
+operation id, exact audience, issued/expiry timestamps, unique replay id, and
+content length. `ArtifactDelegationPolicy` enforces the configured audience,
+clock-skew and lifetime bounds, and maximum content length. Local validation
+checks the exact Compute and Deployments identities before the verifier is
+called.
+
+The verifier is responsible for trusted issuer/signature validation and an
+atomic replay reservation. A `DelegatedArtifactResolver` receives the verified
+delegation and must stream only the pinned node version under the delegated
+length bound. `resolve_delegated_and_verify` rejects length, package digest, or
+manifest digest mismatches before Guest installation. All upstream access and
+authorization failures map to sanitized `ArtifactUnavailable` evidence.
+
+This is a VM-side port and does not claim a Drive implementation. No HTTP
+resolver is enabled until Deployments and Drive publish the issuer, audience,
+scope, replay, and immutable content-read contracts described above. Current
+Drive ingress credentials and mutable-node content routes cannot satisfy this
+boundary.
+
 ## 6. Failure and recovery
 
 | Failure | VM result | Upstream action |
