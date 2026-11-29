@@ -406,7 +406,9 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::{ExecutionClaimToken, WorkloadArtifact, WorkloadArtifactFormat};
+    use crate::{
+        ArtifactReadDelegation, ExecutionClaimToken, WorkloadArtifact, WorkloadArtifactFormat,
+    };
     use sdkwork_compute_service::{
         RuntimeInstanceSpec, RuntimeOperation, RuntimeOperationContext, RuntimeOperationRequest,
     };
@@ -647,9 +649,83 @@ mod tests {
                 digest_sha256: "a".repeat(64),
                 manifest_sha256: None,
             },
+            artifact_delegation: None,
             provider_instance_id: "provider-instance-1".to_owned(),
             rollback_policy: policy,
         }
+    }
+
+    #[test]
+    fn transient_delegation_is_accepted_but_never_serialized_or_debugged() {
+        let mut workload = request(RollbackPolicy::Never);
+        let delegation = ArtifactReadDelegation {
+            issuer: "deployments-issuer".to_owned(),
+            tenant_id: workload.context.tenant_id.clone(),
+            subject_id: workload.context.subject_id.clone(),
+            project_id: workload.context.project_id.clone(),
+            app_id: workload.artifact.app_id.clone(),
+            platform_target_id: workload.artifact.platform_target_id.clone(),
+            deployment_id: workload.artifact.deployment_id.clone(),
+            release_id: workload.artifact.release_id.clone(),
+            package_id: workload.artifact.package_id.clone(),
+            drive_node_id: workload.artifact.drive_node_id.clone(),
+            drive_node_version_id: workload
+                .artifact
+                .drive_node_version_id
+                .clone()
+                .unwrap_or_default(),
+            format: workload.artifact.format,
+            runtime_reference: Some(format!(
+                "registry.invalid/app@sha256:{}",
+                workload.artifact.digest_sha256
+            )),
+            digest_sha256: workload.artifact.digest_sha256.clone(),
+            manifest_sha256: workload.artifact.manifest_sha256.clone(),
+            operation_id: workload.context.operation_id.clone(),
+            audience: "sdkwork-drive-artifact".to_owned(),
+            issued_at_unix_ms: 1_000,
+            expires_at_unix_ms: 2_000,
+            replay_id: "replay-1".to_owned(),
+            content_length_bytes: 10,
+            signed_token: "secret-signed-token-for-tests".to_owned(),
+        };
+        workload.artifact_delegation = Some(delegation.clone());
+        assert!(workload.validate().is_ok());
+
+        let debug = format!("{workload:?}");
+        assert!(!debug.contains("secret-signed-token-for-tests"));
+        assert!(debug.contains("[REDACTED]"));
+
+        let serialized = serde_json::to_value(&workload);
+        assert!(serialized.is_ok());
+        let Ok(serialized) = serialized else { return };
+        assert!(serialized.get("artifactDelegation").is_none());
+        assert!(
+            !serialized
+                .to_string()
+                .contains("secret-signed-token-for-tests")
+        );
+
+        let mut incoming = serialized;
+        let serialized_delegation = serde_json::to_value(&delegation);
+        assert!(serialized_delegation.is_ok());
+        let Ok(mut serialized_delegation) = serialized_delegation else {
+            return;
+        };
+        assert!(
+            !serialized_delegation
+                .to_string()
+                .contains("secret-signed-token-for-tests")
+        );
+        serialized_delegation["signedToken"] =
+            serde_json::Value::String("secret-signed-token-for-tests".to_owned());
+        incoming["artifactDelegation"] = serialized_delegation;
+        let decoded = serde_json::from_value::<GuestWorkloadRequest>(incoming);
+        assert!(decoded.is_ok_and(|value| {
+            value
+                .artifact_delegation
+                .is_some_and(|grant| grant.signed_token == "secret-signed-token-for-tests")
+        }));
     }
 
     #[test]

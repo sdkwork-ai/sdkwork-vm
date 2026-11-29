@@ -57,9 +57,14 @@
     ],
     "requiredPorts": [
       {
-        "name": "authorizedArtifactResolver",
-        "export": "sdkwork_vm_workload_service::AuthorizedArtifactResolver",
-        "provider": "deployments-drive-artifact-delegation"
+        "name": "artifactReadDelegationVerifier",
+        "export": "sdkwork_vm_workload_service::ArtifactReadDelegationVerifier",
+        "provider": "trusted-upstream-issuer-and-replay-store"
+      },
+      {
+        "name": "delegatedArtifactResolver",
+        "export": "sdkwork_vm_workload_service::DelegatedArtifactResolver",
+        "provider": "deployments-drive-audience-bound-artifact-source"
       },
       {
         "name": "sshGuestTargetResolver",

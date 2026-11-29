@@ -7,8 +7,9 @@ mod service;
 
 pub use artifact::{
     ArtifactDelegationPolicy, ArtifactReadDelegation, ArtifactReadDelegationVerifier,
-    AuthorizedArtifactResolver, DelegatedArtifactResolver, ResolvedArtifact, resolve_and_verify,
-    resolve_delegated_and_verify, verify_artifact_read_delegation, WorkloadArtifactAccess,
+    AuthorizedArtifactResolver, DelegatedArtifactResolver, ResolvedArtifact,
+    WorkloadArtifactAccess, resolve_and_verify, resolve_delegated_and_verify,
+    verify_artifact_read_delegation,
 };
 pub use error::WorkloadError;
 pub use model::{

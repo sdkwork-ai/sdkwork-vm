@@ -195,6 +195,7 @@ fn request(
             digest_sha256: "a".repeat(64),
             manifest_sha256: Some("b".repeat(64)),
         },
+        artifact_delegation: None,
         provider_instance_id: "provider-instance-1".to_owned(),
         rollback_policy: RollbackPolicy::OnFailure,
     };

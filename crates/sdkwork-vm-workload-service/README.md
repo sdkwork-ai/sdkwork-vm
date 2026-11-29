@@ -13,14 +13,19 @@ or Compute task records.
 
 The executor must resolve package bytes through an authorized artifact source,
 use the immutable Deployments Drive node-version locator, verify the immutable
-digest before guest installation, and implement Guest
-access with the selected runtime's released capability profile. The
-`AuthorizedArtifactResolver` port and `resolve_and_verify` helper define this
-boundary. A resolver implementation must authorize the Compute caller against
-the Deployments/Drive contract, bind reads to the supplied tenant, Drive node,
-and immutable node version, and return transient bytes only. Missing node
-versions are rejected before the resolver is called. It must not persist package bytes in VM
-execution evidence or accept mutable tags as an artifact identity.
+digest before guest installation, and implement Guest access with the selected
+runtime's released capability profile. Production profiles compose
+`ArtifactReadDelegationVerifier` and `DelegatedArtifactResolver` through
+`WorkloadArtifactAccess::delegated`. The verifier receives the signed token and
+must validate its configured issuer key and reserve replay state atomically.
+The resolver receives the same short-lived grant and returns transient bytes.
+Missing node versions or grants are rejected before source access.
+
+`AuthorizedArtifactResolver`, `resolve_and_verify`, and
+`WorkloadArtifactAccess::legacy` remain for explicitly selected compatibility
+profiles. Provider executors expose separately named `*_legacy` constructors.
+They reject requests that include a delegation so the grant cannot be silently
+ignored.
 
 `ResolvedArtifact::verify_against` checks the package payload digest and, when
 published, the canonical manifest digest. Authorization and upstream access
@@ -39,9 +44,13 @@ length and immutable digests before guest installation.
 
 No production Drive delegation contract is currently published. Until the
 upstream issuer and Drive audience-bound read endpoint are pinned, VM must
-leave these ports unconfigured and return `ArtifactUnavailable`; an ingress
-token, a mutable node endpoint, or a caller-supplied tenant header is not an
-implementation of this contract.
+require the host to inject an approved verifier and resolver and return
+`ArtifactUnavailable` when the grant or either port is unavailable. No
+production verifier or Drive resolver is claimed. The signed grant is accepted
+as transient request input but omitted from all serialized workload requests,
+including SQL repository `request_json`. Its custom `Debug` output redacts the
+opaque token. An ingress token, mutable node endpoint, or caller-supplied
+tenant header is not an implementation of this contract.
 
 The service requires a shared WorkloadExecutionRepository. Repository
 implementations must atomically claim by tenant and operation identity, bind

@@ -298,10 +298,33 @@ impl GuestWorkloadRequest {
         provider_instance_id: String,
         rollback_policy: RollbackPolicy,
     ) -> Result<Self, WorkloadError> {
+        Self::from_compute_operation_with_delegation(
+            operation,
+            artifact,
+            provider_instance_id,
+            rollback_policy,
+            None,
+        )
+    }
+
+    /// Creates an execution request with transient artifact-read authorization.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidRequest` if the Compute context or package identity is
+    /// invalid, or `ArtifactUnavailable` when the delegation does not bind to
+    /// the operation and immutable package.
+    pub fn from_compute_operation_with_delegation(
+        operation: &sdkwork_compute_service::RuntimeOperationRequest,
+        artifact: WorkloadArtifact,
+        provider_instance_id: String,
+        rollback_policy: RollbackPolicy,
+        artifact_delegation: Option<crate::ArtifactReadDelegation>,
+    ) -> Result<Self, WorkloadError> {
         let request = Self {
             context: ExecutionContext::try_from(operation)?,
             artifact,
-            artifact_delegation: None,
+            artifact_delegation,
             provider_instance_id,
             rollback_policy,
         };

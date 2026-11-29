@@ -17,9 +17,12 @@ material is resolved to a node-local secret file and never enters this crate's
 configuration or logs. SSH host keys are pinned through a temporary known-hosts
 file. Unknown host keys and host-key changes fail closed.
 
-The artifact resolver must be authorized for the Deployments package and
-Compute caller. The package digest is verified before archive parsing or guest
-mutation. The archive parser rejects traversal, links, special files,
+The standard `SshGuestWorkloadExecutor::new` composition requires the
+audience-bound delegation verifier, a delegated immutable artifact resolver,
+and policy bounds. The package digest is verified before archive parsing or
+guest mutation. The explicitly named `new_legacy` composition remains for
+compatibility profiles and rejects a request carrying a delegation. The
+archive parser rejects traversal, links, special files,
 duplicates, non-regular entries, oversized input, and packages without a root
 `index.html`. OCI images, API services, shell scripts, package installation,
 Windows Guests, and non-SSH profiles are unsupported by this crate.

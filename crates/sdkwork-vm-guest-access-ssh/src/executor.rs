@@ -7,28 +7,49 @@ use crate::{
 };
 use async_trait::async_trait;
 use sdkwork_vm_workload_service::{
-    AuthorizedArtifactResolver, ExecutionContext, GuestWorkloadExecutor, GuestWorkloadRequest,
-    WorkloadArtifactFormat, WorkloadError, WorkloadExecutionRecord, WorkloadHandle,
-    WorkloadReconciliationOutcome, resolve_and_verify,
+    ArtifactDelegationPolicy, ArtifactReadDelegationVerifier, AuthorizedArtifactResolver,
+    DelegatedArtifactResolver, ExecutionContext, GuestWorkloadExecutor, GuestWorkloadRequest,
+    WorkloadArtifactAccess, WorkloadArtifactFormat, WorkloadError, WorkloadExecutionRecord,
+    WorkloadHandle, WorkloadReconciliationOutcome,
 };
 use sha2::{Digest, Sha256};
 
 /// Pinned-host SSH/SFTP executor for immutable static-site releases.
-pub struct SshGuestWorkloadExecutor<T, A> {
+pub struct SshGuestWorkloadExecutor<T> {
     targets: Arc<T>,
-    artifacts: Arc<A>,
+    artifacts: WorkloadArtifactAccess,
 }
 
-impl<T, A> SshGuestWorkloadExecutor<T, A>
+impl<T> SshGuestWorkloadExecutor<T>
 where
     T: SshGuestTargetResolver + 'static,
-    A: AuthorizedArtifactResolver + 'static,
 {
-    /// Composes an authorized Compute-instance target resolver and a
-    /// Deployments artifact resolver.
+    /// Composes an authorized target resolver with a delegated artifact source.
     #[must_use]
-    pub fn new(targets: Arc<T>, artifacts: Arc<A>) -> Self {
-        Self { targets, artifacts }
+    pub fn new(
+        targets: Arc<T>,
+        verifier: Arc<dyn ArtifactReadDelegationVerifier>,
+        resolver: Arc<dyn DelegatedArtifactResolver>,
+        policy: ArtifactDelegationPolicy,
+    ) -> Self {
+        Self {
+            targets,
+            artifacts: WorkloadArtifactAccess::delegated(verifier, resolver, policy),
+        }
+    }
+
+    /// Composes a pre-delegation resolver for an explicitly selected legacy
+    /// profile. Production profiles must use [`Self::new`].
+    #[must_use]
+    pub fn new_legacy<A>(targets: Arc<T>, artifacts: Arc<A>) -> Self
+    where
+        A: AuthorizedArtifactResolver + 'static,
+    {
+        let artifacts: Arc<dyn AuthorizedArtifactResolver> = artifacts;
+        Self {
+            targets,
+            artifacts: WorkloadArtifactAccess::legacy(artifacts),
+        }
     }
 
     fn connect(
@@ -102,10 +123,9 @@ where
 }
 
 #[async_trait]
-impl<T, A> GuestWorkloadExecutor for SshGuestWorkloadExecutor<T, A>
+impl<T> GuestWorkloadExecutor for SshGuestWorkloadExecutor<T>
 where
     T: SshGuestTargetResolver + 'static,
-    A: AuthorizedArtifactResolver + 'static,
 {
     async fn install(
         &self,
@@ -120,8 +140,14 @@ where
             return Err(WorkloadError::Unsupported);
         }
 
-        let artifact =
-            resolve_and_verify(self.artifacts.as_ref(), context, &request.artifact).await?;
+        let artifact = self
+            .artifacts
+            .resolve(
+                context,
+                &request.artifact,
+                request.artifact_delegation.as_ref(),
+            )
+            .await?;
         let site = extract_static_site(&artifact.payload)?;
         let (transport, target) =
             self.verify_owned_target(context, &request.provider_instance_id)?;
@@ -665,6 +691,7 @@ mod tests {
                 digest_sha256: "a".repeat(64),
                 manifest_sha256: None,
             },
+            artifact_delegation: None,
             provider_instance_id: "provider-instance-1".to_owned(),
             rollback_policy: RollbackPolicy::OnFailure,
         }

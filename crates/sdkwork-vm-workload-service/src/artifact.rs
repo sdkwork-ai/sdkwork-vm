@@ -47,7 +47,7 @@ impl ArtifactDelegationPolicy {
 /// reservation belong to [`ArtifactReadDelegationVerifier`]. The immutable
 /// Drive node version is mandatory, so a mutable node reference cannot be
 /// used as a package source.
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArtifactReadDelegation {
     /// Trusted upstream issuer identity. The verifier must resolve this to a
@@ -142,7 +142,10 @@ impl ArtifactReadDelegation {
         if !valid_id(&self.issuer)
             || self.signed_token.trim().is_empty()
             || self.signed_token.len() > 16_384
-            || self.signed_token.bytes().any(|byte| byte.is_ascii_control())
+            || self
+                .signed_token
+                .bytes()
+                .any(|byte| byte.is_ascii_control())
             || !valid_id(&self.tenant_id)
             || !valid_id(&self.subject_id)
             || self
@@ -270,13 +273,16 @@ impl ArtifactReadDelegation {
     }
 }
 
-/// Verifies the upstream signature and atomically reserves a delegation's
-/// replay identifier.
+/// Verifies the signed opaque token against the parsed claims and atomically
+/// reserves a delegation's replay identifier.
 ///
-/// Implementations must validate the trusted issuer, exact audience, tenant
-/// ownership, package policy, expiry, and replay state. They must return only
-/// sanitized [`WorkloadError`] values and must not expose credentials or raw
-/// upstream responses.
+/// Implementations must resolve `issuer` only through configured trust
+/// metadata, verify the signature over claims including the exact audience,
+/// tenant ownership, package identity, operation id, expiry, and replay id,
+/// then atomically reserve that replay id. Caller-supplied claims must not be
+/// trusted solely because their `signed_token` field is present. Implementers
+/// return sanitized [`WorkloadError`] values and do not expose credentials or
+/// raw upstream responses.
 #[async_trait]
 pub trait ArtifactReadDelegationVerifier: Send + Sync {
     /// Verifies and reserves one delegation for this execution request.
@@ -512,8 +518,8 @@ impl WorkloadArtifactAccess {
                     .duration_since(std::time::UNIX_EPOCH)
                     .map_err(|_| WorkloadError::Unavailable)?
                     .as_millis();
-                let now_unix_ms = i64::try_from(now_unix_ms)
-                    .map_err(|_| WorkloadError::Unavailable)?;
+                let now_unix_ms =
+                    i64::try_from(now_unix_ms).map_err(|_| WorkloadError::Unavailable)?;
                 resolve_delegated_and_verify(
                     verifier.as_ref(),
                     resolver.as_ref(),
@@ -644,9 +650,8 @@ mod tests {
             drive_node_id: artifact.drive_node_id.clone(),
             drive_node_version_id: artifact.drive_node_version_id.clone().unwrap_or_default(),
             format: artifact.format,
-            runtime_reference: (artifact.format == WorkloadArtifactFormat::OciImage).then(|| {
-                format!("registry.invalid/app@sha256:{}", artifact.digest_sha256)
-            }),
+            runtime_reference: (artifact.format == WorkloadArtifactFormat::OciImage)
+                .then(|| format!("registry.invalid/app@sha256:{}", artifact.digest_sha256)),
             digest_sha256: artifact.digest_sha256.clone(),
             manifest_sha256: artifact.manifest_sha256.clone(),
             operation_id: context.operation_id.clone(),
@@ -705,6 +710,11 @@ mod tests {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .push(delegation.replay_id.clone());
+            if delegation.issuer != "deployments-test-issuer"
+                || delegation.signed_token != "signed-token-for-tests"
+            {
+                return Err(WorkloadError::ArtifactUnavailable);
+            }
             self.result
         }
     }
@@ -1132,5 +1142,57 @@ mod tests {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .is_empty()
         );
+    }
+
+    #[tokio::test]
+    async fn signed_token_is_verified_before_delegated_content_is_resolved() {
+        let payload = b"published";
+        let expected = artifact(WorkloadArtifactFormat::TarGz, payload, None);
+        let context = context();
+        let mut delegation = delegation(&context, &expected, payload.len() as u64);
+        delegation.signed_token = "invalid-signature".to_owned();
+        let verifier = FakeDelegationVerifier {
+            calls: Arc::new(Mutex::new(Vec::new())),
+            result: Ok(()),
+        };
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let resolver = FakeDelegatedResolver {
+            calls: Arc::clone(&calls),
+            result: Ok(ResolvedArtifact {
+                format: WorkloadArtifactFormat::TarGz,
+                payload: payload.to_vec(),
+                manifest: None,
+            }),
+        };
+
+        assert_eq!(
+            resolve_delegated_and_verify(
+                &verifier,
+                &resolver,
+                &context,
+                &expected,
+                &delegation,
+                &delegation_policy(),
+                1_000_000,
+            )
+            .await,
+            Err(WorkloadError::ArtifactUnavailable)
+        );
+        assert!(
+            calls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn delegation_debug_never_exposes_signed_token() {
+        let expected = artifact(WorkloadArtifactFormat::TarGz, b"payload", None);
+        let delegation = delegation(&context(), &expected, 7);
+
+        let debug = format!("{delegation:?}");
+        assert!(!debug.contains("signed-token-for-tests"));
+        assert!(debug.contains("[REDACTED]"));
     }
 }

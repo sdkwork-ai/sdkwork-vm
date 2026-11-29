@@ -70,9 +70,14 @@
         "provider": "sdkwork-vm-provider-spi"
       },
       {
-        "name": "authorizedOciArtifactResolver",
-        "export": "sdkwork_vm_provider_docker::OciArtifactResolver",
-        "provider": "deployments-drive-authorized-artifact-source"
+        "name": "artifactReadDelegationVerifier",
+        "export": "sdkwork_vm_workload_service::ArtifactReadDelegationVerifier",
+        "provider": "trusted-upstream-issuer-and-replay-store"
+      },
+      {
+        "name": "delegatedArtifactResolver",
+        "export": "sdkwork_vm_workload_service::DelegatedArtifactResolver",
+        "provider": "deployments-drive-audience-bound-artifact-source"
       }
     ],
     "sdkDependencies": [],

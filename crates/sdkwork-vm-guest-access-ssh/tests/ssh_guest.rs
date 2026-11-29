@@ -38,7 +38,7 @@ async fn installs_activates_checks_and_rolls_back_a_static_release() -> Result<(
     let suffix = unique_suffix()?;
     let context = execution_context(&target, &suffix)?;
     let request = workload_request(&context, &target.provider_instance_id, &artifact_bytes)?;
-    let executor = SshGuestWorkloadExecutor::new(
+    let executor = SshGuestWorkloadExecutor::new_legacy(
         Arc::new(TestTargetResolver { target }),
         Arc::new(TestArtifactResolver {
             payload: artifact_bytes,
@@ -154,6 +154,7 @@ fn workload_request(
     let request = GuestWorkloadRequest {
         context: context.clone(),
         artifact,
+        artifact_delegation: None,
         provider_instance_id: provider_instance_id.to_owned(),
         rollback_policy: RollbackPolicy::OnFailure,
     };
