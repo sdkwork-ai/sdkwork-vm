@@ -4,7 +4,6 @@
 //! sdkwork-routes-vm-internal-api. This crate binds Compute authorization,
 //! VM providers, and guest workload execution behind transport-neutral methods.
 
-use std::{collections::BTreeMap, sync::Arc};
 use sdkwork_compute_service::{
     RuntimeOperationObservation, RuntimeOperationProvider, RuntimeOperationRequest,
     RuntimeProviderError,
@@ -16,6 +15,7 @@ use sdkwork_vm_workload_service::{
     WorkloadExecutionService,
 };
 use serde::Serialize;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// One authenticated caller scope returned by the configured IAM adapter.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -44,11 +44,11 @@ pub enum CallerPrincipalType {
 }
 
 impl AuthenticatedCaller {
-    /// Validates an identity returned by the authenticator.
+    /// Validates an authenticated principal identity.
     ///
     /// # Errors
     ///
-    /// Returns InvalidConfiguration when an identity is empty, oversized, or contains control bytes.
+    /// Returns `InvalidConfiguration` when an identity is empty, oversized, or contains control bytes.
     pub fn validate(&self) -> Result<(), HostError> {
         if !valid_id(&self.tenant_id)
             || !valid_id(&self.subject_id)
@@ -249,7 +249,7 @@ impl<E: GuestWorkloadExecutor + 'static> VmServiceHost<E> {
     ///
     /// # Errors
     ///
-    /// Returns InvalidConfiguration when a provider binding is invalid or duplicated.
+    /// Returns `InvalidConfiguration` when a provider binding is invalid or duplicated.
     pub fn new(
         compute_authorizer: Arc<dyn ComputeOperationAuthorizer>,
         workload_service: WorkloadExecutionService<E>,
@@ -299,7 +299,7 @@ impl<E: GuestWorkloadExecutor + 'static> VmServiceHost<E> {
     ///
     /// # Errors
     ///
-    /// Returns InvalidConfiguration for an invalid identity.
+    /// Returns `InvalidConfiguration` for an invalid identity.
     pub fn list_providers(
         &self,
         caller: &AuthenticatedCaller,
@@ -322,7 +322,7 @@ impl<E: GuestWorkloadExecutor + 'static> VmServiceHost<E> {
     ///
     /// # Errors
     ///
-    /// Returns ProviderNotFound when the provider type is not configured.
+    /// Returns `ProviderNotFound` when the provider type is not configured.
     pub fn provider_capabilities(
         &self,
         caller: &AuthenticatedCaller,
@@ -340,7 +340,7 @@ impl<E: GuestWorkloadExecutor + 'static> VmServiceHost<E> {
     ///
     /// # Errors
     ///
-    /// Returns ProviderNotFound when the node/provider pair is not configured.
+    /// Returns `ProviderNotFound` when the node/provider pair is not configured.
     pub fn node_provider_capabilities(
         &self,
         caller: &AuthenticatedCaller,
@@ -430,7 +430,8 @@ fn verify_workload_caller(
 ) -> Result<(), HostError> {
     caller.validate()?;
     if request.context.tenant_id != caller.tenant_id
-        || request.context.subject_id != caller.subject_id
+        || (caller.principal_type == CallerPrincipalType::User
+            && request.context.subject_id != caller.subject_id)
         || caller.project_id.as_ref().is_some_and(|caller_project| {
             Some(caller_project) != request.context.project_id.as_ref()
         })
@@ -446,7 +447,8 @@ fn verify_runtime_caller(
 ) -> Result<(), HostError> {
     caller.validate()?;
     if request.context.tenant_id != caller.tenant_id
-        || request.context.subject_id != caller.subject_id
+        || (caller.principal_type == CallerPrincipalType::User
+            && request.context.subject_id != caller.subject_id)
         || caller.project_id.as_ref().is_some_and(|caller_project| {
             Some(caller_project) != request.context.project_id.as_ref()
         })
@@ -487,6 +489,8 @@ fn valid_id(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
     use std::collections::BTreeMap;
 
     use sdkwork_compute_service::{
@@ -555,6 +559,7 @@ mod tests {
         let caller = AuthenticatedCaller {
             tenant_id: request.context.tenant_id.clone(),
             subject_id: request.context.subject_id.clone(),
+            principal_type: super::CallerPrincipalType::User,
             project_id: request.context.project_id.clone(),
         };
 

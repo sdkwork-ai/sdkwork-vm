@@ -11,12 +11,14 @@ name = "sdkwork_vm_service_host"
 [dependencies]
 async-trait.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 sdkwork-vm-provider-spi.workspace = true
 sdkwork-vm-compute-adapter.workspace = true
 sdkwork-vm-workload-service.workspace = true
 sdkwork-compute-service.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
 tokio.workspace = true
 
 [lints]

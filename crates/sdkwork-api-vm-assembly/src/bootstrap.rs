@@ -51,7 +51,7 @@ impl ApiAssemblyContext {
 /// # Errors
 ///
 /// Returns the contribution validation error when the router inventory,
-/// OpenAPI document, or route manifest is invalid.
+/// `OpenAPI` document, or route manifest is invalid.
 pub async fn assemble_api_router(context: ApiAssemblyContext) -> Result<ApiAssembly, String> {
     let router = context.runtime_mount.mount();
     ApiAssemblyContribution::from_manifest(
@@ -77,12 +77,14 @@ pub async fn web_module(context: ApiAssemblyContext) -> Result<WebModule, String
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
     use std::sync::Arc;
 
     use async_trait::async_trait;
     use sdkwork_vm_service_host::{
         AuthenticatedCaller, ComputeAuthorizationError, ComputeOperationAuthorizer,
-        RuntimeProviderBinding, StaticBearerAuthenticator, VmServiceHost,
+        RuntimeProviderBinding, VmServiceHost,
     };
     use sdkwork_vm_workload_service::{
         ExecutionClaim, ExecutionClaimToken, ExecutionContext, GuestWorkloadExecutor,
@@ -173,18 +175,8 @@ mod tests {
 
     #[tokio::test]
     async fn assembly_uses_route_mount_and_matching_manifest() {
-        let caller = AuthenticatedCaller {
-            tenant_id: "tenant-1".to_owned(),
-            subject_id: "subject-1".to_owned(),
-            project_id: None,
-        };
-        let authenticator = Arc::new(
-            StaticBearerAuthenticator::new([("token".to_owned(), caller)])
-                .expect("test authenticator is valid"),
-        );
         let host = Arc::new(
             VmServiceHost::new(
-                authenticator,
                 Arc::new(AllowComputeOperations),
                 WorkloadExecutionService::new(TestExecutor, Arc::new(TestRepository)),
                 Vec::<RuntimeProviderBinding>::new(),

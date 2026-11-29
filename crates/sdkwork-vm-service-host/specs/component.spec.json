@@ -40,10 +40,8 @@
     "layerRole": "runtime-service-host",
     "publicExports": [
       "sdkwork_vm_service_host::VmServiceHost",
-      "sdkwork_vm_service_host::CallerAuthenticator",
       "sdkwork_vm_service_host::AuthenticatedCaller",
-      "sdkwork_vm_service_host::IamSessionCallerAuthenticator",
-      "sdkwork_vm_service_host::iam::IamSessionAuthenticator",
+      "sdkwork_vm_service_host::CallerPrincipalType",
       "sdkwork_vm_service_host::RuntimeProviderBinding",
       "sdkwork_vm_service_host::ComputeOperationAuthorizer",
       "sdkwork_vm_service_host::ProviderInventoryItem",

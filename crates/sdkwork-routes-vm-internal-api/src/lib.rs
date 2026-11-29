@@ -22,12 +22,10 @@ use sdkwork_vm_service_host::{AuthenticatedCaller, CallerPrincipalType, HostErro
 use sdkwork_vm_workload_service::{
     GuestWorkloadExecutor, GuestWorkloadRequest, WorkloadError, WorkloadExecutionResult,
 };
-use sdkwork_web_contract::{HttpMethod, HttpRoute};
 use sdkwork_web_axum::RequirePrincipal;
-use sdkwork_web_core::{
-    HttpRouteManifest, WebRequestPrincipal, WebSubjectType,
-};
+use sdkwork_web_contract::{HttpMethod, HttpRoute};
 use sdkwork_web_core::request_context::permission_scope_matches_any;
+use sdkwork_web_core::{HttpRouteManifest, WebRequestPrincipal, WebSubjectType};
 use serde::Serialize;
 
 const PROVIDER_READ_PERMISSION: &str = "vm.provider.read";
@@ -211,10 +209,7 @@ fn authenticated_caller(
     if service_principal_required && !machine_principal {
         return Err(RouteError::ServicePrincipalRequired);
     }
-    if !permission_scope_matches_any(
-        &principal.scopes.permission_scope,
-        required_permission,
-    ) {
+    if !permission_scope_matches_any(&principal.scopes.permission_scope, required_permission) {
         return Err(RouteError::PermissionDenied);
     }
     let caller = AuthenticatedCaller {
@@ -387,6 +382,8 @@ fn runtime_error_response(error: RuntimeProviderError) -> (StatusCode, i32, &'st
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
@@ -401,9 +398,8 @@ mod tests {
         RuntimeRequestContext,
     };
     use sdkwork_vm_service_host::{
-        AuthenticatedCaller, CallerAuthenticator, ComputeAuthorizationError,
-        ComputeOperationAuthorizer, RuntimeProviderBinding, StaticBearerAuthenticator,
-        VmServiceHost,
+        AuthenticatedCaller, ComputeAuthorizationError, ComputeOperationAuthorizer,
+        RuntimeProviderBinding, VmServiceHost,
     };
     use sdkwork_vm_workload_service::{
         ExecutionClaim, ExecutionClaimToken, ExecutionContext, GuestWorkloadExecutor,
@@ -412,7 +408,16 @@ mod tests {
     };
     use tower::ServiceExt;
 
-    use super::{gateway_mount, gateway_route_manifest};
+    use sdkwork_web_core::{
+        ServerRequestId, WebApiSurface, WebAuthLevel, WebAuthMode, WebDeploymentMode,
+        WebEnvironment, WebLoginScope, WebRequestContext, WebRequestPrincipal, WebSubjectType,
+        WebTransportFacts,
+    };
+
+    use super::{
+        PROVIDER_READ_PERMISSION, RUNTIME_EXECUTE_PERMISSION, WORKLOAD_EXECUTE_PERMISSION,
+        WORKLOAD_RECOVER_PERMISSION, gateway_mount, gateway_route_manifest,
+    };
 
     struct FakeProvider {
         capabilities: CapabilityMatrix,
@@ -598,20 +603,10 @@ mod tests {
             )],
         );
         let provider: Arc<dyn RuntimeProvider> = Arc::new(FakeProvider { capabilities });
-        let caller = AuthenticatedCaller {
-            tenant_id: "tenant-1".to_owned(),
-            subject_id: "subject-1".to_owned(),
-            project_id: Some("project-1".to_owned()),
-        };
-        let authenticator: Arc<dyn CallerAuthenticator> = Arc::new(
-            StaticBearerAuthenticator::new([("test-token".to_owned(), caller)])
-                .expect("test authenticator configuration is valid"),
-        );
         let workload_service =
-            WorkloadExecutionService::new(FakeExecutor, Arc::new(FakeRepository::default()));
+            WorkloadExecutionService::new(FakeExecutor, Arc::new(FakeRepository));
         Arc::new(
             VmServiceHost::new(
-                authenticator,
                 Arc::new(AllowComputeOperations),
                 workload_service,
                 [RuntimeProviderBinding {
@@ -623,20 +618,88 @@ mod tests {
         )
     }
 
+    fn principal(subject_type: WebSubjectType, permissions: &[&str]) -> WebRequestPrincipal {
+        WebRequestPrincipal::builder()
+            .tenant_id("tenant-1")
+            .organization_id(Some("0".to_owned()))
+            .login_scope(WebLoginScope::Tenant)
+            .user_id("principal-1")
+            .subject_type(subject_type)
+            .app_id("sdkwork-vm")
+            .environment(WebEnvironment::Test)
+            .deployment_mode(WebDeploymentMode::Private)
+            .auth_level(WebAuthLevel::ApiKey)
+            .permission_scope(
+                permissions
+                    .iter()
+                    .map(|permission| (*permission).to_owned())
+                    .collect(),
+            )
+            .build()
+    }
+
+    fn request_with_context(
+        uri: &str,
+        method: &str,
+        subject_type: WebSubjectType,
+        permissions: &[&str],
+        body: Body,
+    ) -> Request<Body> {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json")
+            .body(body)
+            .expect("valid request");
+        request.extensions_mut().insert(WebRequestContext {
+            request_id: ServerRequestId("request-1".to_owned()),
+            api_surface: WebApiSurface::InternalApi,
+            auth_mode: WebAuthMode::IngressToken,
+            transport: WebTransportFacts {
+                path: uri.to_owned(),
+                method: method.to_owned(),
+                auth_token_present: false,
+                access_token_present: true,
+                api_key_present: false,
+                ingress_token_present: true,
+                oauth_bearer_present: false,
+                agent_token_present: false,
+            },
+            principal: Some(principal(subject_type, permissions)),
+            locale: None,
+            client_kind: None,
+            operation: None,
+            trace_id: Some("trace-1".to_owned()),
+            idempotency_key: None,
+        });
+        request
+    }
+
     #[test]
     fn route_inventory_is_complete_and_internal() {
         let manifest = gateway_route_manifest();
         assert_eq!(manifest.routes().len(), 6);
-        assert!(
+        assert!(manifest.routes().iter().all(|route| {
+            route.auth.is_ingress_token_credential_mode() && route.required_permission.is_some()
+        }));
+        assert_eq!(
             manifest
-                .routes()
-                .iter()
-                .all(|route| route.auth.is_ingress_token_credential_mode())
+                .match_route("GET", "/api/v1/vm/providers")
+                .and_then(|route| route.required_permission),
+            Some(PROVIDER_READ_PERMISSION)
         );
+        assert_eq!(
+            manifest
+                .match_route("POST", "/api/v1/vm/runtime/operations:execute")
+                .and_then(|route| route.required_permission),
+            Some(RUNTIME_EXECUTE_PERMISSION)
+        );
+        assert_eq!(WORKLOAD_EXECUTE_PERMISSION, "vm.workload.execute");
+        assert_eq!(WORKLOAD_RECOVER_PERMISSION, "vm.workload.recover");
     }
 
     #[tokio::test]
-    async fn capabilities_route_authenticates_and_uses_runtime_service_port() {
+    async fn capabilities_route_fails_closed_without_web_request_context() {
         let response = gateway_mount(host())
             .oneshot(
                 Request::builder()
@@ -646,16 +709,16 @@ mod tests {
             )
             .await
             .expect("route response");
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
 
         let response = gateway_mount(host())
-            .oneshot(
-                Request::builder()
-                    .uri("/api/v1/vm/providers/fake/capabilities")
-                    .header("Authorization", "Bearer test-token")
-                    .body(Body::empty())
-                    .expect("valid request"),
-            )
+            .oneshot(request_with_context(
+                "/api/v1/vm/providers/fake/capabilities",
+                "GET",
+                WebSubjectType::User,
+                &[PROVIDER_READ_PERMISSION],
+                Body::empty(),
+            ))
             .await
             .expect("route response");
         assert_eq!(response.status(), StatusCode::OK);
@@ -670,15 +733,79 @@ mod tests {
     #[tokio::test]
     async fn capabilities_route_rejects_unbound_node_provider_pair() {
         let response = gateway_mount(host())
-            .oneshot(
-                Request::builder()
-                    .uri("/api/v1/vm/nodes/node-other/providers/fake/capabilities")
-                    .header("Authorization", "Bearer test-token")
-                    .body(Body::empty())
-                    .expect("valid request"),
-            )
+            .oneshot(request_with_context(
+                "/api/v1/vm/nodes/node-other/providers/fake/capabilities",
+                "GET",
+                WebSubjectType::ApiKey,
+                &[PROVIDER_READ_PERMISSION],
+                Body::empty(),
+            ))
             .await
             .expect("route response");
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn command_route_rejects_user_and_accepts_authorized_ingress_api_key() {
+        let body = serde_json::json!({
+            "providerType": "fake",
+            "nodeId": "node-1",
+            "context": {
+                "tenantId": "tenant-1", "subjectId": "end-user-1", "projectId": "project-1",
+                "correlationId": "trace-1", "taskId": "task-1", "operationId": "operation-1",
+                "idempotencyKey": "idem-1", "fencingGeneration": 1,
+                "deadlineUnixMs": 4_102_444_800_000_i64
+            },
+            "instanceId": "instance-1",
+            "providerInstanceId": "fake-instance",
+            "operation": {"type": "inspect"}
+        });
+        let user_response = gateway_mount(host())
+            .oneshot(request_with_context(
+                "/api/v1/vm/runtime/operations:execute",
+                "POST",
+                WebSubjectType::User,
+                &[RUNTIME_EXECUTE_PERMISSION],
+                Body::from(body.to_string()),
+            ))
+            .await
+            .expect("user command response");
+        assert_eq!(user_response.status(), StatusCode::FORBIDDEN);
+
+        let service_response = gateway_mount(host())
+            .oneshot(request_with_context(
+                "/api/v1/vm/runtime/operations:execute",
+                "POST",
+                WebSubjectType::ApiKey,
+                &[RUNTIME_EXECUTE_PERMISSION],
+                Body::from(body.to_string()),
+            ))
+            .await
+            .expect("ingress service command response");
+        let service_status = service_response.status();
+        let service_body = to_bytes(service_response.into_body(), 64 * 1024)
+            .await
+            .expect("bounded service response");
+        assert_eq!(
+            service_status,
+            StatusCode::OK,
+            "{}",
+            String::from_utf8_lossy(&service_body)
+        );
+    }
+
+    #[tokio::test]
+    async fn capability_read_rejects_a_user_without_permission_scope() {
+        let response = gateway_mount(host())
+            .oneshot(request_with_context(
+                "/api/v1/vm/providers/fake/capabilities",
+                "GET",
+                WebSubjectType::User,
+                &[],
+                Body::empty(),
+            ))
+            .await
+            .expect("read response");
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
 }
