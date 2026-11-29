@@ -205,7 +205,7 @@ fn authenticated_caller(
     service_principal_required: bool,
 ) -> Result<AuthenticatedCaller, RouteError> {
     let machine_principal = matches!(
-        principal.subject.subject_type,
+        &principal.subject.subject_type,
         WebSubjectType::ApiKey | WebSubjectType::Service | WebSubjectType::System
     );
     if service_principal_required && !machine_principal {
@@ -220,7 +220,7 @@ fn authenticated_caller(
     let caller = AuthenticatedCaller {
         tenant_id: principal.tenant_id().to_owned(),
         subject_id: principal.subject.user_id.clone(),
-        principal_type: match principal.subject.subject_type {
+        principal_type: match &principal.subject.subject_type {
             WebSubjectType::User => CallerPrincipalType::User,
             WebSubjectType::Service => CallerPrincipalType::Service,
             WebSubjectType::System => CallerPrincipalType::System,
