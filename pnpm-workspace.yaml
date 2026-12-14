@@ -2,4 +2,6 @@ packages:
   - "../sdkwork-app-topology"
   - "apps/sdkwork-vm-pc"
   - "apps/sdkwork-vm-h5"
-
+overrides:
+  react: 19.3.1
+  react-dom: 19.3.1
