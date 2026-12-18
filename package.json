@@ -2,7 +2,7 @@
   "name": "sdkwork-vm",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.4.1",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "pnpm dev:standalone",
     "dev:standalone": "pnpm exec sdkwork-app dev --deployment-profile standalone",
@@ -40,11 +40,5 @@
   },
   "devDependencies": {
     "@sdkwork/app-topology": "workspace:*"
-  },
-  "pnpm": {
-    "overrides": {
-      "react": "19.3.1",
-      "react-dom": "19.3.1"
-    }
   }
 }
