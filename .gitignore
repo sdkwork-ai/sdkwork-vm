@@ -25,3 +25,8 @@ temp/
 coverage/
 build/
 target/
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
