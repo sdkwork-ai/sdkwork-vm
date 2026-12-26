@@ -30,3 +30,8 @@ target/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# IDE and package-manager local state
+.idea/
+.vscode/
+.pnpm-store/
